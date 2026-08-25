@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
   /* =========================================================
-     BASE STYLES & VARIABLES (From Source 3)
+     BASE STYLES & VIEWPORT LOCK (100vh)
      ========================================================= */
   :root {
     --green: #164D12;
@@ -20,106 +20,232 @@
     --border: #dde3d9;
     --amber: #b5750f;
     --amber-pale: #fbf1e0;
-    --mono: 'JetBrains Mono', Consolas, monospace;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
-  
+  html, body { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; background: var(--bg); }
+
   #vapis-root {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: var(--bg);
     color: var(--ink);
-    padding: clamp(16px, 3vw, 40px);
-    max-width: 1200px;
-    margin: 0 auto;
-    line-height: 1.45;
-    min-height: 100vh;
+    padding: 12px clamp(10px, 2vw, 20px);
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    overflow: hidden;
   }
 
   #vapis-root h1, #vapis-root h2, #vapis-root h3 {
     font-family: 'Source Serif 4', Georgia, serif;
     color: var(--green);
-    margin: 0 0 4px 0;
+    margin: 0;
   }
 
+  /* Header Bar */
   .vapis-header {
     display: flex; justify-content: space-between; align-items: flex-end;
     border-bottom: 1px solid var(--border);
-    padding-bottom: 16px; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;
+    padding-bottom: 8px; margin-bottom: 10px; flex-shrink: 0;
   }
-  .vapis-header h1 { font-size: clamp(22px, 4vw, 28px); font-weight: 700; margin:0;}
-  .vapis-header p { margin: 4px 0 0 0; color: var(--muted); font-size: 14.5px; }
-  .vapis-meta { text-align: right; font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .vapis-header h1 { font-size: 22px; font-weight: 700; line-height: 1;}
+  .vapis-header p { margin: 2px 0 0 0; color: var(--muted); font-size: 12px; }
+  .vapis-meta { text-align: right; font-size: 11.5px; color: var(--muted); line-height: 1.3; }
   .vapis-meta b { color: var(--green); }
+
+  /* =========================================================
+     SPLIT LAYOUT (Fills Viewport Height)
+     ========================================================= */
+  .vapis-split {
+    display: flex; flex: 1; min-height: 0; width: 100%; gap: 16px;
+  }
+  
+  /* Left Panel: Single Column Stack */
+  .vapis-left { 
+    flex: 1 1 clamp(230px, 26vw, 350px);
+    width: clamp(230px, 26vw, 350px);
+    max-width: 400px;
+    min-width: 0;
+    height: 100%; 
+    display: flex; flex-direction: column; overflow-y: auto; padding-right: 4px;
+  }
+  .vapis-left::-webkit-scrollbar { width: 5px; }
+  .vapis-left::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* Right Panel: Auto-Stretching Output */
+  .vapis-right { 
+    flex: 2 1 0; height: 100%; display: flex; flex-direction: column; 
+    gap: 10px; min-width: 0; min-height: 0;
+  }
 
   /* =========================================================
      PARAMETERS GRID
      ========================================================= */
   .vapis-params-grid { 
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
-    gap: 14px; margin-bottom: 32px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+    gap: 6px; margin-bottom: 10px; flex-shrink: 0;
   }
   .vapis-param-card { 
     background: var(--card); border: 1px solid var(--border); 
-    border-radius: 12px; padding: 14px 16px; 
-    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    border-radius: 8px; padding: 6px 8px; 
   }
   .vapis-param-card .vapis-field-head { 
-    display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; 
+    display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; 
   }
-  .vapis-param-card .vapis-field-head label { font-weight: 600; font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;}
-  .vapis-param-card .vapis-unit { font-weight: 500; color: var(--muted); font-size: 11.5px; }
+  .vapis-param-card .vapis-field-head label { font-weight: 600; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;}
+  .vapis-param-card .vapis-unit { font-weight: 500; color: var(--muted); font-size: 10px; }
   .vapis-param-card input[type=number] { 
-    width: 100%; padding: 6px 8px; border: 1px solid var(--border); 
-    border-radius: 6px; font-size: 18px; font-weight: 600;
+    width: 100%; padding: 2px 4px; border: 1px solid var(--border); 
+    border-radius: 4px; font-size: 13px; font-weight: 600;
     background: #fbfcfa; color: var(--green); font-family: 'Inter', sans-serif;
   }
-  .vapis-param-card input[type=number]:focus { outline: 2px solid var(--green-light); outline-offset: 1px; }
-  .vapis-param-card input[type=range] { width: 100%; margin-top: 10px; accent-color: var(--green-light); }
+  .vapis-param-card input[type=number]:focus { outline: 1px solid var(--green-light); }
+  .vapis-param-card input[type=range] { width: 100%; margin-top: 2px; accent-color: var(--green-light); height: 12px;}
 
   /* =========================================================
-     CURVE GRID
+     CURVE CARDS (Streamlined with Info Tooltips)
      ========================================================= */
-  .section-title { margin: 32px 0 16px; display: flex; align-items: center; gap: 12px; }
-  .section-title h2 { font-size: 20px; margin: 0; }
+  .section-title { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .section-title h2 { font-size: 15px; margin: 0; }
   .section-title .line { flex: 1; height: 1px; background: var(--border); }
 
-  .curve-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .curve-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+  }   
   .curve-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-    padding: 16px; position: relative; box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 8px;
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
-  .curve-card .ch { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;}
-  .curve-card h3 { font-size: 16px; margin: 0; font-family: 'Source Serif 4', serif; }
-  .curve-card p.desc { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+  .curve-card .ch { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .curve-card .ch-title { display: flex; align-items: center; gap: 5px; }
+  .curve-card h3 { font-size: 13px; margin: 0; font-family: 'Source Serif 4', serif; }
+  
+  /* Hoverable Info Tag */
+  .info-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    font-size: 9px;
+    font-weight: 600;
+    cursor: help;
+    position: relative;
+    user-select: none;
+    line-height: 1;
+  }
+  .info-tag:hover {
+    background: var(--green-pale);
+    color: var(--green);
+    border-color: var(--green-light);
+  }
+  .info-tag::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--ink);
+    color: #fff;
+    padding: 5px 9px;
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 400;
+    width: 180px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.15s ease, visibility 0.15s ease;
+    z-index: 100;
+    pointer-events: none;
+    line-height: 1.3;
+    font-family: 'Inter', sans-serif;
+  }
+  .info-tag:hover::after {
+    opacity: 1;
+    visibility: visible;
+  }
+
   .curve-card .reset {
-    font-size: 11px; font-weight: 600; color: var(--muted); background: var(--bg);
-    border: 1px solid var(--border); padding: 4px 10px; border-radius: 6px; cursor: pointer;
+    font-size: 9.5px; font-weight: 600; color: var(--muted); background: var(--bg);
+    border: 1px solid var(--border); padding: 1px 6px; border-radius: 4px; cursor: pointer;
   }
   .curve-card .reset:hover { color: var(--green); border-color: var(--green); background: var(--green-pale); }
-  .curve-svg { width: 100%; height: 160px; display: block; cursor: crosshair; touch-action: none; background: #fafbfa; border: 1px solid var(--border); border-radius: 6px;}
   
+  .curve-svg {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    display: block;
+    cursor: crosshair;
+    touch-action: none;
+    background: #fafbfa;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }  
+
   /* =========================================================
-     OUTPUT SUMMARY
+     OUTPUT SUMMARY & MASSIVE CHART
      ========================================================= */
-  .vapis-summary {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 24px;
-    background: linear-gradient(135deg, var(--green), #1f6418);
-    border-radius: 14px; padding: 20px 26px; color: #fff;
-    margin-top: 16px; box-shadow: 0 4px 14px rgba(22,77,18,.18);
+  .vapis-right-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
   }
-  .vapis-summary-block { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; }
-  .vapis-total-label { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; opacity: .85; }
-  .vapis-total-value { font-family: 'Source Serif 4', serif; font-size: clamp(24px, 4vw, 32px); font-weight: 700; line-height: 1.1; }
+  .vapis-summary {
+    display: flex; flex-direction: row; align-items: center; justify-content: space-between;
+    background: linear-gradient(135deg, var(--green), #1f6418);
+    border-radius: 8px; padding: 10px 18px; color: #fff; flex-shrink: 0;
+  }
+  .vapis-summary-block { display: flex; flex-direction: column; }
+  .vapis-total-label { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; opacity: .85; }
+  .vapis-total-value { font-family: 'Source Serif 4', serif; font-size: 20px; font-weight: 700; line-height: 1.1; }
   .vapis-total-value.amber { color: var(--amber-pale); }
+  
   .vapis-reset-btn {
     background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.4);
-    color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+    color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; text-align: center;
   }
   .vapis-reset-btn:hover { background: rgba(255,255,255,.25); }
   
-  #chartWrap { width: 100%; height: 380px; margin-top: 24px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-  #outSvg { width: 100%; height: 100%; overflow: visible; }
+  #chartWrap { width: 100%; flex: 1; min-height: 0; margin-top: 4px; position: relative; }
+  #outSvg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  /* =========================================================
+     RESPONSIVE BREAKPOINTS
+     ========================================================= */
+  @media (max-width: 900px), (max-height: 560px) {
+    html, body { overflow-y: auto; }
+    #vapis-root { height: auto; min-height: 100vh; overflow: visible; }
+    .vapis-split { flex-direction: column; height: auto; }
+    .vapis-left {
+      width: 100%; max-width: 100%; flex: 0 0 auto;
+      height: auto; max-height: 46vh; overflow-y: auto;
+    }
+    .vapis-right { height: auto; flex: 0 0 auto; }
+    .vapis-right-box { min-height: 360px; }
+    .vapis-summary { flex-wrap: wrap; gap: 8px; }
+  }
+
+  @media (max-width: 480px) {
+    .vapis-header { flex-direction: column; align-items: flex-start; gap: 2px; }
+    .vapis-meta { text-align: left; }
+    .vapis-params-grid { grid-template-columns: repeat(2, 1fr); }
+    .vapis-summary { flex-direction: column; align-items: flex-start; }
+  }
 </style>
 </head>
 <body>
@@ -132,59 +258,71 @@
       <p>Vehicular Air Pollution Information System — Web Edition</p>
     </div>
     <div class="vapis-meta">
-      Base year: <b>2026</b> <br> Horizon: <b>30 yrs</b>
+      Base year: <b>2026</b> | Horizon: <b>30 yrs</b>
     </div>
   </header>
 
-  <div class="vapis-params-grid">
-    <div class="vapis-param-card">
-      <div class="vapis-field-head"><label>Vehicles (Base)</label><span class="vapis-unit">units</span></div>
-      <input type="number" id="baseVehicles" value="100000" step="1000">
+  <div class="vapis-split">
+    
+    <!-- LEFT PANEL: Compact Single Column -->
+    <div class="vapis-left">
+      <div class="vapis-params-grid">
+        <div class="vapis-param-card">
+          <div class="vapis-field-head"><label>Vehicles</label><span class="vapis-unit">units</span></div>
+          <input type="number" id="baseVehicles" value="100000" step="1000">
+        </div>
+        <div class="vapis-param-card">
+          <div class="vapis-field-head"><label>VKT</label><span class="vapis-unit">km/d</span></div>
+          <input type="number" id="vkt" value="40" step="1">
+        </div>
+        <div class="vapis-param-card">
+          <div class="vapis-field-head"><label>Base EF</label><span class="vapis-unit">g/km</span></div>
+          <input type="number" id="newEF" value="4.0" step="0.1">
+        </div>
+        <div class="vapis-param-card">
+          <div class="vapis-field-head"><label>Retire</label><span class="vapis-unit">yrs</span></div>
+          <input type="number" id="retireAge" value="20" step="1">
+          <input type="range" id="retireRange" min="5" max="23" value="20">
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h2>Editable Scenarios</h2>
+        <div class="line"></div>
+      </div>
+
+      <div class="curve-grid" id="curveGrid"></div>
     </div>
-    <div class="vapis-param-card">
-      <div class="vapis-field-head"><label>VKT</label><span class="vapis-unit">km/day</span></div>
-      <input type="number" id="vkt" value="40" step="1">
+
+    <!-- RIGHT PANEL: Maximized Viewport-Filling Chart -->
+    <div class="vapis-right">
+      
+      <div class="vapis-summary">
+        <div class="vapis-summary-block">
+          <div class="vapis-total-label">Default (Yr 30)</div>
+          <div class="vapis-total-value" id="statDefault">—</div>
+        </div>
+        <div class="vapis-summary-block">
+          <div class="vapis-total-label">Scenario (Yr 30)</div>
+          <div class="vapis-total-value amber" id="statScenario">—</div>
+        </div>
+        <div class="vapis-summary-block">
+          <div class="vapis-total-label">30-Yr Difference</div>
+          <div class="vapis-total-value" id="statCumDelta">—</div>
+        </div>
+        <button class="vapis-reset-btn" id="resetAll">Reset All Curves</button>
+      </div>
+
+      <div class="vapis-right-box">
+        <div class="section-title" style="margin-bottom: 4px;">
+          <h2 style="font-size: 16px;">Emissions Trajectory (Tons/Year)</h2>
+        </div>
+        <div id="chartWrap"><svg id="outSvg" viewBox="0 0 900 500" preserveAspectRatio="none"></svg></div>
+      </div>
+
     </div>
-    <div class="vapis-param-card">
-      <div class="vapis-field-head"><label>Base EF</label><span class="vapis-unit">g/km</span></div>
-      <input type="number" id="newEF" value="4.0" step="0.1">
-    </div>
-    <div class="vapis-param-card">
-      <div class="vapis-field-head"><label>Retirement</label><span class="vapis-unit">years</span></div>
-      <input type="number" id="retireAge" value="20" step="1">
-      <input type="range" id="retireRange" min="5" max="23" value="20">
-    </div>
+
   </div>
-
-  <div class="section-title">
-    <h2>Editable Scenarios</h2>
-    <div class="line"></div>
-  </div>
-
-  <div class="curve-grid" id="curveGrid"></div>
-
-  <div class="section-title">
-    <h2>Emissions Trajectory</h2>
-    <div class="line"></div>
-  </div>
-
-  <div class="vapis-summary">
-    <div class="vapis-summary-block">
-      <div class="vapis-total-label">Default (Year 30)</div>
-      <div class="vapis-total-value" id="statDefault">—</div>
-    </div>
-    <div class="vapis-summary-block">
-      <div class="vapis-total-label">Scenario (Year 30)</div>
-      <div class="vapis-total-value amber" id="statScenario">—</div>
-    </div>
-    <div class="vapis-summary-block">
-      <div class="vapis-total-label">30-Yr Difference</div>
-      <div class="vapis-total-value" id="statCumDelta">—</div>
-    </div>
-    <button class="vapis-reset-btn" id="resetAll">Reset All Curves</button>
-  </div>
-
-  <div id="chartWrap"><svg id="outSvg" viewBox="0 0 1000 380" preserveAspectRatio="none"></svg></div>
 
 </div>
 
@@ -216,35 +354,38 @@ const state = {
   efTrend: DEFAULTS.efTrend.slice(),
 };
 
-/* Updated color assignments to match the new light theme */
 const CURVES = [
-  { key:'survival', title:'Survival function', desc:'Share of a registered cohort still on the road at age N.', x: ageX, yMin:0, yMax:1.05, color:'#164D12' },
-  { key:'deterioration', title:'EF deterioration', desc:'Emission factor multiplier as a cohort ages.', x: ageX, yMin:0.8, yMax:3.2, color:'#b5750f' },
-  { key:'ageProfile', title:'Base-year age profile', desc:'Distribution of existing fleet across ages.', x: ageX, yMin:0, yMax:Math.max(...DEFAULTS.ageProfile)*1.6, color:'#2c7a26' },
-  { key:'growth', title:'Annual fleet growth', desc:'New-registration growth rate for each year.', x: yearX, yMin:-0.05, yMax:0.15, color:'#5c6b58' },
-  { key:'efTrend', title:'New-vehicle EF trend', desc:'Multiplier applied to base new-vehicle EF.', x: yearX, yMin:0, yMax:1.6, color:'#1c231b' },
+  { key:'survival', title:'Survival function', desc:'Cohort survival probability by age', x: ageX, yMin:0, yMax:1.05, color:'#164D12' },
+  { key:'deterioration', title:'EF deterioration', desc:'Emission multiplier with vehicle age', x: ageX, yMin:0.8, yMax:3.2, color:'#b5750f' },
+  { key:'ageProfile', title:'Base age profile', desc:'Distribution of existing fleet ages', x: ageX, yMin:0, yMax:Math.max(...DEFAULTS.ageProfile)*1.6, color:'#2c7a26' },
+  { key:'growth', title:'Annual growth', desc:'New registration rate per year', x: yearX, yMin:-0.05, yMax:0.15, color:'#5c6b58' },
+  { key:'efTrend', title:'New-vehicle EF trend', desc:'Multiplier applied to new EF', x: yearX, yMin:0, yMax:1.6, color:'#1c231b' },
 ];
 
 function buildCurveCard(cfg){
   const card = document.createElement('div');
   card.className = 'curve-card';
   card.innerHTML = `
-    <div class="ch"><h3>${cfg.title}</h3><button class="reset" data-key="${cfg.key}">Reset</button></div>
-    <p class="desc">${cfg.desc}</p>
-    <svg class="curve-svg" data-key="${cfg.key}" viewBox="0 0 560 170" preserveAspectRatio="none"></svg>
+    <div class="ch">
+      <div class="ch-title">
+        <h3>${cfg.title}</h3>
+        <span class="info-tag" data-tooltip="${cfg.desc}">ⓘ</span>
+      </div>
+      <button class="reset" data-key="${cfg.key}">Reset</button>
+    </div>
+    <svg class="curve-svg" data-key="${cfg.key}" viewBox="0 0 350 130" preserveAspectRatio="none"></svg>
   `;
   document.getElementById('curveGrid').appendChild(card);
-  const svg = card.querySelector('svg');
-  initCurveSVG(svg, cfg);
+  initCurveSVG(card.querySelector('svg'), cfg);
 
   card.querySelector('.reset').addEventListener('click', ()=>{
     state[cfg.key] = DEFAULTS[cfg.key].slice();
-    drawCurveSVG(svg, cfg); recompute();
+    drawCurveSVG(card.querySelector('svg'), cfg); recompute();
   });
 }
 
-const PAD = {l:10, r:10, t:10, b:10};
-const VB = {w:560, h:170};
+const PAD = {l:30, r:10, t:10, b:18};
+const VB = {w:350, h:130};
 
 function xToPix(cfg, i){ return PAD.l + (i/(cfg.x.length-1)) * (VB.w - PAD.l - PAD.r); }
 function yToPix(cfg, v){ return VB.h - PAD.b - ((v - cfg.yMin) / (cfg.yMax - cfg.yMin))*(VB.h - PAD.t - PAD.b); }
@@ -275,29 +416,76 @@ function initCurveSVG(svg, cfg){
 
   function applyDrag(py, fine){
     let v = Math.min(cfg.yMax, Math.max(cfg.yMin, pixToY(cfg, py)));
-    if(fine) v = state[cfg.key][dragIdx] + (v-state[cfg.key][dragIdx])*0.25;
-    state[cfg.key][dragIdx] = +v.toFixed(4);
+    const cur = state[cfg.key][dragIdx];
+    let target = v;
+    if(fine) target = cur + (v-cur)*0.25;
+    const delta = target - cur;
+
+    // Pull the whole curve into a smooth bump around the dragged point,
+    // rather than moving a single point in isolation.
+    const n = state[cfg.key].length;
+    const sigma = Math.max(1.4, n / 4.5);
+    for(let i=0; i<n; i++){
+      const dist = i - dragIdx;
+      const weight = Math.exp(-(dist*dist) / (2*sigma*sigma));
+      let nv = state[cfg.key][i] + delta*weight;
+      nv = Math.min(cfg.yMax, Math.max(cfg.yMin, nv));
+      state[cfg.key][i] = +nv.toFixed(4);
+    }
     drawCurveSVG(svg, cfg); recompute();
   }
 
   svg.addEventListener('pointerdown', onDown); svg.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
 }
 
+function fmtAxis(val) {
+  return (Math.abs(val) < 0.1 || val % 1 !== 0) ? val.toFixed(2) : val.toFixed(0);
+}
+
+// Catmull-Rom -> cubic Bezier smooth path through points
+function smoothPath(pts){
+  if(pts.length < 3) return 'M' + pts.map(p=>`${p[0]},${p[1]}`).join(' L');
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for(let i=0; i<pts.length-1; i++){
+    const p0 = pts[i-1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i+1];
+    const p3 = pts[i+2] || p2;
+    const c1x = p1[0] + (p2[0]-p0[0])/6;
+    const c1y = p1[1] + (p2[1]-p0[1])/6;
+    const c2x = p2[0] - (p3[0]-p1[0])/6;
+    const c2y = p2[1] - (p3[1]-p1[1])/6;
+    d += ` C${c1x},${c1y} ${c2x},${c2y} ${p2[0]},${p2[1]}`;
+  }
+  return d;
+}
+
 function drawCurveSVG(svg, cfg){
   const vals = state[cfg.key];
-  let grid = '';
+  let grid = '', yLabels = '';
+  
   for(let g=0; g<=4; g++){
     const gy = PAD.t + g*(VB.h-PAD.t-PAD.b)/4;
+    const val = cfg.yMax - g*(cfg.yMax - cfg.yMin)/4;
     grid += `<line x1="${PAD.l}" y1="${gy}" x2="${VB.w-PAD.r}" y2="${gy}" stroke="#dde3d9" stroke-width="1"/>`;
+    yLabels += `<text x="${PAD.l-5}" y="${gy+3}" text-anchor="end" font-size="9" font-family="Inter" fill="#5c6b58">${fmtAxis(val)}</text>`;
   }
-  const defPath = 'M' + DEFAULTS[cfg.key].map((v,i)=>`${xToPix(cfg,i)},${yToPix(cfg,v)}`).join(' L');
-  const path = 'M' + vals.map((v,i)=>`${xToPix(cfg,i)},${yToPix(cfg,v)}`).join(' L');
-  const dots = vals.map((v,i)=>`<circle cx="${xToPix(cfg,i)}" cy="${yToPix(cfg,v)}" r="4.2" fill="${cfg.color}" stroke="#fff" stroke-width="1.5"/>`).join('');
+
+  let xLabels = '';
+  const mid = Math.floor(cfg.x.length / 2);
+  const end = cfg.x.length - 1;
+  [0, mid, end].forEach(i => {
+    xLabels += `<text x="${xToPix(cfg, i)}" y="${VB.h - 3}" text-anchor="middle" font-size="9" font-family="Inter" fill="#5c6b58">${cfg.x[i]}</text>`;
+  });
+
+  const defPath = smoothPath(DEFAULTS[cfg.key].map((v,i)=>[xToPix(cfg,i), yToPix(cfg,v)]));
+  const path = smoothPath(vals.map((v,i)=>[xToPix(cfg,i), yToPix(cfg,v)]));
+  const dots = vals.map((v,i)=>`<circle cx="${xToPix(cfg,i)}" cy="${yToPix(cfg,v)}" r="3.5" fill="${cfg.color}" stroke="#fff" stroke-width="1.2"/>`).join('');
 
   svg.innerHTML = `
-    ${grid}
-    <path d="${defPath}" fill="none" stroke="#aab3a7" stroke-width="1.5" stroke-dasharray="3,3"/>
-    <path d="${path}" fill="none" stroke="${cfg.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${grid} ${yLabels} ${xLabels}
+    <path d="${defPath}" fill="none" stroke="#aab3a7" stroke-width="1.2" stroke-dasharray="3,3"/>
+    <path d="${path}" fill="none" stroke="${cfg.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
     ${dots}
   `;
 }
@@ -339,7 +527,7 @@ function drawOutputChart(defaultSeries, scenarioSeries){
   const n = defaultSeries.length;
   const yMax = Math.max(...defaultSeries, ...scenarioSeries) * 1.12;
   
-  const OUT_VB = {w:1000, h:380}, OUT_PAD = {l:56, r:20, t:16, b:34};
+  const OUT_VB = {w:900, h:500}, OUT_PAD = {l:50, r:20, t:20, b:32};
   const xp = i => OUT_PAD.l + (i/(n-1))*(OUT_VB.w-OUT_PAD.l-OUT_PAD.r);
   const yp = v => OUT_VB.h-OUT_PAD.b - (v/yMax)*(OUT_VB.h-OUT_PAD.t-OUT_PAD.b);
 
@@ -347,21 +535,21 @@ function drawOutputChart(defaultSeries, scenarioSeries){
   for(let g=0; g<=5; g++){
     const gy = yp(yMax*g/5);
     grid += `<line x1="${OUT_PAD.l}" y1="${gy}" x2="${OUT_VB.w-OUT_PAD.r}" y2="${gy}" stroke="#dde3d9" stroke-width="1"/>`;
-    labels += `<text x="${OUT_PAD.l-10}" y="${gy+4}" text-anchor="end" font-size="11" fill="#5c6b58">${fmt(yMax*g/5)}</text>`;
+    labels += `<text x="${OUT_PAD.l-10}" y="${gy+4}" text-anchor="end" font-size="12" font-family="Inter" fill="#5c6b58">${fmt(yMax*g/5)}</text>`;
   }
-  [0, 7, 15, 22, 29].forEach(i=>{
-    labels += `<text x="${xp(i)}" y="${OUT_VB.h-10}" text-anchor="middle" font-size="11" fill="#5c6b58">Year ${i+1}</text>`;
+  [0, 4, 9, 14, 19, 24, 29].forEach(i=>{
+    labels += `<text x="${xp(i)}" y="${OUT_VB.h-8}" text-anchor="middle" font-size="12" font-family="Inter" fill="#5c6b58">Year ${i+1}</text>`;
   });
 
-  const defPath = 'M' + defaultSeries.map((v,i)=>`${xp(i)},${yp(v)}`).join(' L');
-  const scnPath = 'M' + scenarioSeries.map((v,i)=>`${xp(i)},${yp(v)}`).join(' L');
+  const defPath = smoothPath(defaultSeries.map((v,i)=>[xp(i), yp(v)]));
+  const scnPath = smoothPath(scenarioSeries.map((v,i)=>[xp(i), yp(v)]));
   const areaPath = scnPath + ` L${xp(n-1)},${yp(0)} L${xp(0)},${yp(0)} Z`;
 
   svg.innerHTML = `
     ${grid}
     <path d="${areaPath}" fill="#b5750f" opacity="0.1"/>
-    <path d="${defPath}" fill="none" stroke="#5c6b58" stroke-width="1.6" stroke-dasharray="5,4"/>
-    <path d="${scnPath}" fill="none" stroke="#b5750f" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="${defPath}" fill="none" stroke="#5c6b58" stroke-width="2" stroke-dasharray="6,5"/>
+    <path d="${scnPath}" fill="none" stroke="#b5750f" stroke-width="3.5" stroke-linejoin="round"/>
     ${labels}
   `;
 }
