@@ -1,593 +1,238 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VAPIS · Vehicular Emissions Simulator</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vehicular Air Pollution Information System (VAPIS)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap">
 <style>
-  /* =========================================================
-     BASE STYLES & VIEWPORT LOCK (100vh)
-     ========================================================= */
-  :root {
-    --green: #164D12;
-    --green-light: #2c7a26;
-    --green-pale: #e7efe4;
-    --bg: #f5f6f4;
-    --card: #ffffff;
-    --ink: #1c231b;
-    --muted: #5c6b58;
-    --border: #dde3d9;
-    --amber: #b5750f;
-    --amber-pale: #fbf1e0;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; background: var(--bg); }
+:root{--bg:#FAF8F3;--card:#fff;--ink:#1d261c;--mut:#55604f;--line:#dcd8cc;--g:#164D12;--gbg:#E8F0E3;--note:#FFF6DC;--noteb:#D9B53F;--bad:#B3261E;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101410;--card:#1a211a;--ink:#eef2ea;--mut:#aab5a4;--line:#2e382d;--g:#8fd17a;--gbg:#22361f;--note:#2b2815;--noteb:#a88a2a;--bad:#ff8a80}}
+:root[data-theme="dark"]{--bg:#101410;--card:#1a211a;--ink:#eef2ea;--mut:#aab5a4;--line:#2e382d;--g:#8fd17a;--gbg:#22361f;--note:#2b2815;--noteb:#a88a2a;--bad:#ff8a80}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.65 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.25;color:var(--g);margin:.2em 0 .5em}
+h1{font-size:2.1rem}h2{font-size:1.65rem}h3{font-size:1.25rem}
+header{background:#164D12;color:#fff;padding:18px 20px}header b{font:700 1.3rem 'Source Serif 4',serif}header span{display:block;font-size:1rem;opacity:.9}
+nav{display:flex;gap:6px;overflow-x:auto;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+nav button{flex:0 0 auto;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 1rem Inter,sans-serif;padding:9px 14px;border-radius:999px;cursor:pointer}
+nav button i{font-style:normal;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--line);font-size:.95rem}
+nav button.on{background:#164D12;color:#fff;border-color:#164D12}nav button.on i{background:#fff;color:#164D12}
+main{max-width:980px;margin:0 auto;padding:22px 16px 110px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:16px 0}
+.note{background:var(--note);border-left:5px solid var(--noteb);border-radius:10px;padding:12px 16px;margin:16px 0;font-size:1.05rem}
+.note b:first-child{display:block;font-size:1rem;letter-spacing:.02em;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+label{display:block;font-weight:600;margin:10px 0 4px}label small{display:block;font-weight:400;color:var(--mut);font-size:1rem}
+input,select{width:100%;font:1.1rem Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:3px solid #5B9A3C;outline-offset:1px}
+.eq{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0}
+.eq div{flex:1 1 160px;background:var(--gbg);border-radius:12px;padding:12px;text-align:center;font-weight:600}.eq div small{display:block;font-weight:400;color:var(--mut);font-size:1rem}
+.eq em{font:700 1.6rem Inter;color:var(--g);font-style:normal}
+.btns{display:flex;justify-content:space-between;gap:10px;margin-top:26px;flex-wrap:wrap}
+.btn{font:600 1.1rem Inter,sans-serif;padding:12px 22px;border-radius:10px;border:2px solid #164D12;background:#164D12;color:#fff;cursor:pointer}
+.btn.alt{background:transparent;color:var(--g);border-color:var(--g)}
+.chart{overflow-x:auto}.chart svg{width:100%;min-width:600px;height:auto;display:block}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:1rem;margin:6px 0}.leg span:before{content:'';display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--c);margin-right:7px;vertical-align:-1px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.kpi{background:var(--gbg);border-radius:12px;padding:12px 14px}.kpi b{display:block;font:700 1.6rem 'Source Serif 4',serif;color:var(--g)}.kpi span{font-size:1rem;color:var(--mut)}
+.warn{color:var(--bad);font-weight:600}.ok{color:var(--g);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:1rem}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+.tw{max-height:360px;overflow:auto}
+details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer;font-weight:600}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#164D12;color:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));font-size:1.05rem;text-align:center;z-index:5}
+#mix{display:flex;height:46px;border-radius:10px;overflow:hidden;margin-bottom:14px}#mix div{display:grid;place-items:center;color:#fff;font-weight:700;font-size:1rem;min-width:0}input[type=range]{padding:0;accent-color:#164D12;height:30px}.sw:before{content:'';display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--c);margin-right:7px}
+.live{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;background:var(--bg);border:2px solid var(--g);border-radius:14px;padding:8px 12px 10px;margin:10px 0 16px}.live .lt{font-weight:700;font-size:1rem;color:var(--g);margin-bottom:6px}.live .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.live .kpi{padding:8px 12px}.live .kpi b{font-size:1.35rem}.live.fl .kpi{animation:fl 1s ease-out}@keyframes fl{from{background:#E6C75A;transform:scale(1.03)}to{background:var(--gbg);transform:none}}@media(prefers-reduced-motion:reduce){.live.fl .kpi{animation:none}}
+a{color:var(--g)}
+</style></head><body>
+<header><b>VAPIS · Vehicular Air Pollution Information System</b><span>An Urban Emissions learning tool · how do vehicles add to air pollution, and what could change it?</span></header>
+<nav id="nav"></nav>
+<main>
 
-  #vapis-root {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    color: var(--ink);
-    padding: 12px clamp(10px, 2vw, 20px);
-    width: 100vw;
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-    box-sizing: border-box;
-    overflow: hidden;
-  }
+<section>
+<h1>How much pollution do vehicles add to our air?</h1>
+<div class="live" id="lv0"></div>
+<p>Every car, bike, bus and truck releases small amounts of pollutants from its exhaust. One vehicle adds very little. But a city has thousands, all driving every day of the year, so the total becomes large. This tool lets you build a simple <b>emissions inventory</b> for one type of vehicle, and then explore the next 30 years.</p>
+<div class="note"><b>💡 In plain words</b>An “inventory” is just a list of how much pollution comes from which source. Cities use inventories to decide where to act first.</div>
+<h2>The one idea behind everything</h2>
+<div class="eq"><div>Number of vehicles<small>how many are on the road</small></div><em>×</em><div>Distance<small>km each travels per day</small></div><em>×</em><div>Pollution per km<small>grams, called the “emission factor”</small></div><em>×</em><div>365<small>days in a year</small></div></div>
+<p>The answer is grams of pollution per year, which we convert into <b>tons</b> (1 ton = 1,000,000 grams) so the numbers are easier to read.</p>
+<div class="card"><h3>Your journey through this tool</h3>
+<ol><li><b>Your fleet</b>: how many vehicles, and how old they are.</li><li><b>An ageing fleet</b>: old vehicles leave the road, new ones join.</li><li><b>Pollution per km</b>: new vehicles are cleaner, older ones get dirtier.</li><li><b>What if?</b>: people drive less, or rules get stricter.</li><li><b>Results</b>: see the total, and compare with your saved starting point.</li></ol></div>
+<div class="btns"><span></span><button class="btn" data-go="1">Begin the story →</button></div>
+</section>
 
-  #vapis-root h1, #vapis-root h2, #vapis-root h3 {
-    font-family: 'Source Serif 4', Georgia, serif;
-    color: var(--green);
-    margin: 0;
-  }
+<section>
+<h2>Step 1 · Meet your fleet</h2>
+<div class="live" id="lv1"></div>
+<p>We start by describing the vehicles on the road today. This tool looks at <b>one type of vehicle at a time</b>, for example all cars in a city.</p>
+<div class="card"><div class="grid">
+<div><label>Vehicle type<small>Cars, Trucks etc.</small></label><input data-k="cat" type="text"></div>
+<div><label>Pollutant<small>for example PM2.5, NOx or CO</small></label><input data-k="pol" type="text"></div>
+<div><label>Starting year<small>the year your data is from</small></label><input data-k="y0" type="number" min="1990" max="2100"></div>
 
-  /* Header Bar */
-  .vapis-header {
-    display: flex; justify-content: space-between; align-items: flex-end;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 8px; margin-bottom: 10px; flex-shrink: 0;
-  }
-  .vapis-header h1 { font-size: 22px; font-weight: 700; line-height: 1;}
-  .vapis-header p { margin: 2px 0 0 0; color: var(--muted); font-size: 12px; }
-  .vapis-meta { text-align: right; font-size: 11.5px; color: var(--muted); line-height: 1.3; }
-  .vapis-meta b { color: var(--green); }
+<div><label>Number of vehicles<small>in the starting year</small></label><input data-k="n" type="number" min="1"></div>
+<div><label>Yearly growth (%)<small>1% means 100 vehicles become 101 next year</small></label><input data-k="g" type="number" step="0.1"></div></div></div>
+<div class="note"><b>💡 In plain words</b>A “fleet” is all the vehicles of one kind in a place. Growth tells us how fast new vehicles are being added.</div>
+<div class="note"><b>🔍 Why is the live result lower than my number?</b>Your number counts every vehicle in each age group, including some older ones that have already been scrapped or stopped running. We remove those using the “survival rate” (Step 2). So if you enter 100,000 vehicles, about 88,000 are still on the road. The older the fleet, the bigger the drop.</div>
+<h3>How old are the vehicles?</h3>
+<p>Age matters because newer vehicles usually pollute less than older ones. Tell us what share (percentage) of your fleet falls in each age group. Fill in the first four boxes. The last box fills itself in with whatever is left, so the total is always 100%.</p>
+<div class="card"><div id="mix"></div><div class="grid" id="split"></div><p id="tot"></p><button class="btn alt" id="rsp" style="padding:9px 16px;font-size:1rem">Reset to example mix</button></div>
+<div class="btns"><button class="btn alt" data-go="0">← Back</button><button class="btn" data-go="2">Next: the ageing fleet →</button></div>
+</section>
 
-  /* =========================================================
-     SPLIT LAYOUT (Fills Viewport Height)
-     ========================================================= */
-  .vapis-split {
-    display: flex; flex: 1; min-height: 0; width: 100%; gap: 16px;
-  }
-  
-  /* Left Panel: Single Column Stack */
-  .vapis-left { 
-    flex: 1 1 clamp(230px, 26vw, 350px);
-    width: clamp(230px, 26vw, 350px);
-    max-width: 400px;
-    min-width: 0;
-    height: 100%; 
-    display: flex; flex-direction: column; overflow-y: auto; padding-right: 4px;
-  }
-  .vapis-left::-webkit-scrollbar { width: 5px; }
-  .vapis-left::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+<section>
+<h2>Step 2 · Vehicles age and leave the road</h2>
+<div class="live" id="lv2"></div>
+<p>Vehicles do not stay forever. Each year some are scrapped, sold abroad or simply stop running, and new vehicles take their place. Choose how quickly this happens.</p>
+<div class="card"><div class="grid">
+<div><label>How fast do vehicles leave the road?<small>this is the “survival rate”</small></label><select data-k="sv"><option value="0">Quickly</option><option value="1">At a medium pace</option><option value="2">Slowly</option></select></div>
+<div><label>Oldest age a vehicle can reach<small>the “retirement age”, in years</small></label><select data-k="ret"><option value="23">23 years</option><option value="15">15 years</option><option value="12">12 years</option></select></div></div></div>
+<div class="note"><b>💡 In plain words</b>“Survival” is the share of vehicles still driving one year later. If survival is 90%, then 90 out of every 100 vehicles are still on the road next year.</div>
+<div class="card"><h3>Who is on the road, year by year?</h3><div class="chart" id="c2"></div><div class="leg" id="l2"></div></div>
+<div class="note"><b>🔍 What to notice</b>The bottom band (newest vehicles) grows as new vehicles are added. Try “Slowly” and “23 years”: the older bands become thicker, because old vehicles keep running.</div>
+<div class="btns"><button class="btn alt" data-go="1">← Back</button><button class="btn" data-go="3">Next: pollution per km →</button></div>
+</section>
 
-  /* Right Panel: Auto-Stretching Output */
-  .vapis-right { 
-    flex: 2 1 0; height: 100%; display: flex; flex-direction: column; 
-    gap: 10px; min-width: 0; min-height: 0;
-  }
+<section>
+<h2>Step 3 · How much does each kilometre pollute?</h2>
+<div class="live" id="lv3"></div>
+<p>Now we ask how much pollution one vehicle releases for every kilometre it drives. This is called the <b>emission factor</b>.</p>
+<div class="card"><div class="grid">
+<div><label>Distance driven per vehicle per day<small>kilometres (km) a day, on average</small></label><input data-k="vkt" type="number" min="0"></div>
+<div><label>Emission factor of a new vehicle<small>grams of pollutant per km (g/km)</small></label><input data-k="ef" type="number" min="0" step="0.1"></div>
+<div><label>How fast do engines get dirtier with age?<small>this is “deterioration”</small></label><select data-k="dr"><option value="0">Fast</option><option value="1">Medium</option><option value="2">Slow</option></select></div></div></div>
+<div class="note"><b>💡 In plain words</b>A new vehicle must meet an “emission standard”, a legal limit on pollution per km. Like any machine, engines wear out, so the same vehicle pollutes more as it gets older.</div>
+<div class="card"><h3>Pollution per km, by age of vehicle (starting year)</h3><div class="chart" id="c3a"></div></div>
+<div class="card"><h3>Average pollution per km across the whole fleet</h3><div class="chart" id="c3b"></div></div>
+<div class="note"><b>🔍 What to notice</b>The average depends on both ageing and wear: a fleet with many old vehicles has a higher average, even if every new vehicle is clean.</div>
+<div class="btns"><button class="btn alt" data-go="2">← Back</button><button class="btn" data-go="4">Next: what if? →</button></div>
+</section>
 
-  /* =========================================================
-     PARAMETERS GRID
-     ========================================================= */
-  .vapis-params-grid { 
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
-    gap: 6px; margin-bottom: 10px; flex-shrink: 0;
-  }
-  .vapis-param-card { 
-    background: var(--card); border: 1px solid var(--border); 
-    border-radius: 8px; padding: 6px 8px; 
-  }
-  .vapis-param-card .vapis-field-head { 
-    display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; 
-  }
-  .vapis-param-card .vapis-field-head label { font-weight: 600; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;}
-  .vapis-param-card .vapis-unit { font-weight: 500; color: var(--muted); font-size: 10px; }
-  .vapis-param-card input[type=number] { 
-    width: 100%; padding: 2px 4px; border: 1px solid var(--border); 
-    border-radius: 4px; font-size: 13px; font-weight: 600;
-    background: #fbfcfa; color: var(--green); font-family: 'Inter', sans-serif;
-  }
-  .vapis-param-card input[type=number]:focus { outline: 1px solid var(--green-light); }
-  .vapis-param-card input[type=range] { width: 100%; margin-top: 2px; accent-color: var(--green-light); height: 12px;}
+<section>
+<h2>Step 4 · What if the future changes?</h2>
+<div class="live" id="lv4"></div>
+<p>Here you can try ideas that cities actually discuss. Both choices change the numbers in your results.</p>
+<div class="card"><div class="grid">
+<div><label>How much will people drive?</label><select data-k="vs"><option value="0">Same as today</option><option value="1">Slowly falls (0.5% a year)</option><option value="2">Falls in two steps (12.5% lower from 7 years on, 25% lower from 19 years on)</option><option value="3">Falls faster (1% a year)</option></select></div>
+<div><label>Will new vehicles get cleaner?</label><select data-k="es"><option value="0">No change in the rules</option><option value="1">One stricter step (12.5% cleaner after 14 years)</option><option value="2">Three stricter steps (after 6, 14 and 24 years)</option></select></div></div></div>
+<div class="note"><b>💡 In plain words</b>Driving less could come from better public transport, cycling, walking or working from home. Cleaner new vehicles come from stricter emission standards. The dashed line shows “no change”.</div>
+<div class="card"><h3>Driving per vehicle (% of today)</h3><div class="chart" id="c4a"></div></div>
+<div class="card"><h3>Pollution per km of a new vehicle (% of today)</h3><div class="chart" id="c4b"></div></div>
+<div class="btns"><button class="btn alt" data-go="3">← Back</button><button class="btn" data-go="5">See the results →</button></div>
+</section>
 
-  /* =========================================================
-     CURVE CARDS (Streamlined with Info Tooltips)
-     ========================================================= */
-  .section-title { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-  .section-title h2 { font-size: 15px; margin: 0; }
-  .section-title .line { flex: 1; height: 1px; background: var(--border); }
+<section>
+<h2>Step 5 · The results</h2>
+<div class="kpis" id="kp"></div>
+<div class="card"><h3>Total pollution from this fleet, every year</h3><div class="chart" id="c5"></div><div class="leg" id="l5"></div></div>
+<div class="note"><b>💡 How to compare ideas</b>The grey line is your “saved starting point”. Press <b>Save current as starting point</b>, then go back, change one choice (for example driving less), and return here to see the gap.</div>
+<div class="btns" style="justify-content:flex-start"><button class="btn" id="sv">Save current as starting point</button><button class="btn alt" id="rs">Back to the original starting point</button></div>
+<details class="card"><summary>Show the year-by-year table</summary><div class="tw" id="tb"></div></details>
+<div class="btns"><button class="btn alt" data-go="4">← Back</button><button class="btn" data-go="6">Learn more →</button></div>
+</section>
 
-  .curve-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    flex: 1;
-    min-height: 0;
-  }   
-  .curve-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 6px 8px;
-    flex: 1 1 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .curve-card .ch { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-  .curve-card .ch-title { display: flex; align-items: center; gap: 5px; }
-  .curve-card h3 { font-size: 13px; margin: 0; font-family: 'Source Serif 4', serif; }
-  
-  /* Hoverable Info Tag */
-  .info-tag {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--bg);
-    color: var(--muted);
-    border: 1px solid var(--border);
-    font-size: 9px;
-    font-weight: 600;
-    cursor: help;
-    position: relative;
-    user-select: none;
-    line-height: 1;
-  }
-  .info-tag:hover {
-    background: var(--green-pale);
-    color: var(--green);
-    border-color: var(--green-light);
-  }
-  .info-tag::after {
-    content: attr(data-tooltip);
-    position: absolute;
-    left: 20px;
-    top: 50%;
-    transform: translateY(-50%);
-    background: var(--ink);
-    color: #fff;
-    padding: 5px 9px;
-    border-radius: 5px;
-    font-size: 10.5px;
-    font-weight: 400;
-    width: 180px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.15s ease, visibility 0.15s ease;
-    z-index: 100;
-    pointer-events: none;
-    line-height: 1.3;
-    font-family: 'Inter', sans-serif;
-  }
-  .info-tag:hover::after {
-    opacity: 1;
-    visibility: visible;
-  }
-
-  .curve-card .reset {
-    font-size: 9.5px; font-weight: 600; color: var(--muted); background: var(--bg);
-    border: 1px solid var(--border); padding: 1px 6px; border-radius: 4px; cursor: pointer;
-  }
-  .curve-card .reset:hover { color: var(--green); border-color: var(--green); background: var(--green-pale); }
-  
-  .curve-svg {
-    width: 100%;
-    flex: 1;
-    min-height: 0;
-    display: block;
-    cursor: crosshair;
-    touch-action: none;
-    background: #fafbfa;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-  }  
-
-  /* =========================================================
-     OUTPUT SUMMARY & MASSIVE CHART
-     ========================================================= */
-  .vapis-right-box {
-    background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
-    flex: 1; min-height: 0; display: flex; flex-direction: column;
-  }
-  .vapis-summary {
-    display: flex; flex-direction: row; align-items: center; justify-content: space-between;
-    background: linear-gradient(135deg, var(--green), #1f6418);
-    border-radius: 8px; padding: 10px 18px; color: #fff; flex-shrink: 0;
-  }
-  .vapis-summary-block { display: flex; flex-direction: column; }
-  .vapis-total-label { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; opacity: .85; }
-  .vapis-total-value { font-family: 'Source Serif 4', serif; font-size: 20px; font-weight: 700; line-height: 1.1; }
-  .vapis-total-value.amber { color: var(--amber-pale); }
-  
-  .vapis-reset-btn {
-    background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.4);
-    color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; text-align: center;
-  }
-  .vapis-reset-btn:hover { background: rgba(255,255,255,.25); }
-  
-  #chartWrap { width: 100%; flex: 1; min-height: 0; margin-top: 4px; position: relative; }
-  #outSvg { width: 100%; height: 100%; display: block; overflow: visible; }
-
-  /* =========================================================
-     RESPONSIVE BREAKPOINTS
-     ========================================================= */
-  @media (max-width: 900px), (max-height: 560px) {
-    html, body { overflow-y: auto; }
-    #vapis-root { height: auto; min-height: 100vh; overflow: visible; }
-    .vapis-split { flex-direction: column; height: auto; }
-    .vapis-left {
-      width: 100%; max-width: 100%; flex: 0 0 auto;
-      height: auto; max-height: 46vh; overflow-y: auto;
-    }
-    .vapis-right { height: auto; flex: 0 0 auto; }
-    .vapis-right-box { min-height: 360px; }
-    .vapis-summary { flex-wrap: wrap; gap: 8px; }
-  }
-
-  @media (max-width: 480px) {
-    .vapis-header { flex-direction: column; align-items: flex-start; gap: 2px; }
-    .vapis-meta { text-align: left; }
-    .vapis-params-grid { grid-template-columns: repeat(2, 1fr); }
-    .vapis-summary { flex-direction: column; align-items: flex-start; }
-  }
-</style>
-</head>
-<body>
-
-<div id="vapis-root">
-  
-  <header class="vapis-header">
-    <div>
-      <h1>VAPIS</h1>
-      <p>Vehicular Air Pollution Information System — Web Edition</p>
-    </div>
-    <div class="vapis-meta">
-      Base year: <b>2026</b> | Horizon: <b>30 yrs</b>
-    </div>
-  </header>
-
-  <div class="vapis-split">
-    
-    <!-- LEFT PANEL: Compact Single Column -->
-    <div class="vapis-left">
-      <div class="vapis-params-grid">
-        <div class="vapis-param-card">
-          <div class="vapis-field-head"><label>Vehicles</label><span class="vapis-unit">units</span></div>
-          <input type="number" id="baseVehicles" value="100000" step="1000">
-        </div>
-        <div class="vapis-param-card">
-          <div class="vapis-field-head"><label>VKT</label><span class="vapis-unit">km/d</span></div>
-          <input type="number" id="vkt" value="40" step="1">
-        </div>
-        <div class="vapis-param-card">
-          <div class="vapis-field-head"><label>Base EF</label><span class="vapis-unit">g/km</span></div>
-          <input type="number" id="newEF" value="4.0" step="0.1">
-        </div>
-        <div class="vapis-param-card">
-          <div class="vapis-field-head"><label>Retire</label><span class="vapis-unit">yrs</span></div>
-          <input type="number" id="retireAge" value="20" step="1">
-          <input type="range" id="retireRange" min="5" max="23" value="20">
-        </div>
-      </div>
-
-      <div class="section-title">
-        <h2>Editable Scenarios</h2>
-        <div class="line"></div>
-      </div>
-
-      <div class="curve-grid" id="curveGrid"></div>
-    </div>
-
-    <!-- RIGHT PANEL: Maximized Viewport-Filling Chart -->
-    <div class="vapis-right">
-      
-      <div class="vapis-summary">
-        <div class="vapis-summary-block">
-          <div class="vapis-total-label">Default (Yr 30)</div>
-          <div class="vapis-total-value" id="statDefault">—</div>
-        </div>
-        <div class="vapis-summary-block">
-          <div class="vapis-total-label">Scenario (Yr 30)</div>
-          <div class="vapis-total-value amber" id="statScenario">—</div>
-        </div>
-        <div class="vapis-summary-block">
-          <div class="vapis-total-label">30-Yr Difference</div>
-          <div class="vapis-total-value" id="statCumDelta">—</div>
-        </div>
-        <button class="vapis-reset-btn" id="resetAll">Reset All Curves</button>
-      </div>
-
-      <div class="vapis-right-box">
-        <div class="section-title" style="margin-bottom: 4px;">
-          <h2 style="font-size: 16px;">Emissions Trajectory (Tons/Year)</h2>
-        </div>
-        <div id="chartWrap"><svg id="outSvg" viewBox="0 0 900 500" preserveAspectRatio="none"></svg></div>
-      </div>
-
-    </div>
-
-  </div>
-
-</div>
-
+<section>
+<h2>Learn more</h2>
+<div class="card"><h3>Words used in this tool</h3>
+<details><summary>Emission factor</summary>Grams of a pollutant released per kilometre driven. Different pollutants (PM2.5, NOx, CO) have different emission factors.</details>
+<details><summary>Emission standard</summary>A legal limit on how much a new vehicle may pollute, set by the government.</details>
+<details><summary>Survival rate</summary>The share of vehicles still on the road one year later.</details>
+<details><summary>Retirement age</summary>The oldest age a vehicle can reach in this model. After that it is removed.</details>
+<details><summary>Deterioration</summary>Engines and pollution controls wear out, so older vehicles release more pollution per km.</details>
+<details><summary>PM2.5, NOx, CO</summary>Common air pollutants. PM2.5 is fine dust small enough to enter our lungs. NOx are gases from burning fuel. CO is carbon monoxide.</details></div>
+<div class="card"><h3>What this tool can and cannot do</h3><ul><li>It is a <b>learning tool</b>. It shows how the pieces fit together, not a final answer for any one city.</li><li>It looks at one vehicle type at a time and runs for 30 years.</li><li>The number you enter is the vehicles originally in each age group. Some older ones have already left the road, so the vehicles still driving in the starting year are fewer.</li><li>The age patterns, survival rates and wear rates are typical example values from the VAPIS workbook. Real cities should replace them with local data.</li><li>The “what if” steps are written as percentages, so they work for any emission factor or driving distance you enter.</li></ul></div>
+<p>Based on the Urban Emissions VAPIS workbook and the SIM-series “4 ways to Vehicular Emissions Inventory”. More tools: <a href="https://www.urbanemissions.info/tools" target="_blank" rel="noopener">urbanemissions.info/tools</a></p>
+<div class="btns"><button class="btn alt" data-go="5">← Back to results</button><button class="btn" data-go="0">Start again</button></div>
+</section>
+</main>
+<div id="bar"></div>
 <script>
-const AGE_N = 23;
-const YEARS = 30;
-const ageX = d3range(1, AGE_N+1);
-const yearX = d3range(1, YEARS+1);
-function d3range(a,b){const o=[];for(let i=a;i<b;i++)o.push(i);return o;}
-
-const DEFAULTS = {
-  survival: [1,0.999,0.997,0.992,0.983,0.968,0.946,0.915,0.875,0.824,0.764,0.694, 0.617,0.534,0.45,0.368,0.29,0.221,0.161,0.113,0.075,0.047,0.028],
-  deterioration: ageX.map(a => +(Math.pow(1.045, a-1)).toFixed(3)),
-  ageProfile: ageX.map(a => +(Math.exp(-0.22*(a-1))).toFixed(4)),
-  growth: yearX.map(()=> 0.03),
-  efTrend: yearX.map(()=> 1.0),
-};
-
-(function(){
-  const s = DEFAULTS.ageProfile.reduce((a,b)=>a+b,0);
-  DEFAULTS.ageProfile = DEFAULTS.ageProfile.map(v=>+(v/s).toFixed(5));
-})();
-
-const state = {
-  survival: DEFAULTS.survival.slice(),
-  deterioration: DEFAULTS.deterioration.slice(),
-  ageProfile: DEFAULTS.ageProfile.slice(),
-  growth: DEFAULTS.growth.slice(),
-  efTrend: DEFAULTS.efTrend.slice(),
-};
-
-const CURVES = [
-  { key:'survival', title:'Survival function', desc:'Cohort survival probability by age', x: ageX, yMin:0, yMax:1.05, color:'#164D12' },
-  { key:'deterioration', title:'EF deterioration', desc:'Emission multiplier with vehicle age', x: ageX, yMin:0.8, yMax:3.2, color:'#b5750f' },
-  { key:'ageProfile', title:'Base age profile', desc:'Distribution of existing fleet ages', x: ageX, yMin:0, yMax:Math.max(...DEFAULTS.ageProfile)*1.6, color:'#2c7a26' },
-  { key:'growth', title:'Annual growth', desc:'New registration rate per year', x: yearX, yMin:-0.05, yMax:0.15, color:'#5c6b58' },
-  { key:'efTrend', title:'New-vehicle EF trend', desc:'Multiplier applied to new EF', x: yearX, yMin:0, yMax:1.6, color:'#1c231b' },
-];
-
-function buildCurveCard(cfg){
-  const card = document.createElement('div');
-  card.className = 'curve-card';
-  card.innerHTML = `
-    <div class="ch">
-      <div class="ch-title">
-        <h3>${cfg.title}</h3>
-        <span class="info-tag" data-tooltip="${cfg.desc}">ⓘ</span>
-      </div>
-      <button class="reset" data-key="${cfg.key}">Reset</button>
-    </div>
-    <svg class="curve-svg" data-key="${cfg.key}" viewBox="0 0 350 130" preserveAspectRatio="none"></svg>
-  `;
-  document.getElementById('curveGrid').appendChild(card);
-  initCurveSVG(card.querySelector('svg'), cfg);
-
-  card.querySelector('.reset').addEventListener('click', ()=>{
-    state[cfg.key] = DEFAULTS[cfg.key].slice();
-    drawCurveSVG(card.querySelector('svg'), cfg); recompute();
-  });
+const SV=[[1,0.998896,0.996711,0.992337,0.984738,0.972751,0.955148,0.930723,0.898397,0.857352,0.807173,0.747988,0.680577,0.606432,0.527727,0.447192,0.367879,0.292853,0.224838,0.165899,0.117216,0.09,0.08],[1,0.99931,0.99715,0.992218,0.983085,0.968223,0.946117,0.915405,0.875042,0.824474,0.763811,0.693951,0.616632,0.534377,0.450314,0.367879,0.290434,0.220866,0.161248,0.112629,0.074999,0.047439,0.028397],[1,0.999386,0.997135,0.991475,0.980209,0.960822,0.930723,0.887587,0.829803,0.756972,0.670354,0.573111,0.470214,0.367879,0.2726,0.189949,0.123525,0.074373,0.041116,0.020689,0.009389,0.003807,0.001366]];
+const WT=[0.25,0.25,0.2,0.15,0.15,0.25,0.25,0.18,0.18,0.14,0.25,0.25,0.25,0.2,0.05,0.2,0.2,0.2,0.2,0.2,1/3,1/3,1/3];
+const DR=[[.01,1.2],[.0075,1.15],[.005,1.1]],GL=['0–5 years','6–10 years','11–15 years','16–20 years','Over 20 years'],COL=['#164D12','#5B9A3C','#C9A227','#B5532F','#3A6EA5'];
+const vm=(s,t)=>s==0?1:s==1?Math.pow(.995,t):s==2?(t>=19?.75:t>=7?.875:1):Math.pow(.99,t);
+const em_=(s,t)=>s==0?1:s==1?(t>=14?.875:1):(t>=24?.5:t>=14?.75:t>=6?.875:1);
+const DEF={cat:'Cars',pol:'PM2.5',y0:2026,n:100000,g:1,sp:[50,25,15,7,3],vkt:40,ef:4,dr:0,sv:0,ret:23,vs:0,es:0};
+let P=JSON.parse(JSON.stringify(DEF));
+function run(p){
+ const A=23,T=31,sum=p.sp.reduce((a,b)=>a+b,0)||1,sp=p.sp.map(x=>x/sum),gi=a=>a<5?0:a<10?1:a<15?2:a<20?3:4,sv=SV[p.sv],ret=+p.ret,g=p.g/100;
+ const dr=[];let d=DR[p.dr][0];for(let a=0;a<A;a++){dr.push(d);d*=DR[p.dr][1]}
+ const V=[],E=[],o={yrs:[],tot:[],avg:[],em:[],grp:[],vk:[],ef:[],age:[]};
+ for(let t=0;t<T;t++){
+  const v=new Array(A).fill(0),e=new Array(A).fill(0);
+  if(t==0){v[0]=p.n*sp[0]*WT[0];for(let a=1;a<A;a++)v[a]=a+1<=ret?p.n*sp[gi(a)]*WT[a]*sv[a-1]:0}
+  else{v[0]=V[t-1][0]*(1+g);for(let a=1;a<A;a++)v[a]=a+1<=ret?V[t-1][a-1]*sv[a-1]:0}
+  const base=p.ef*em_(p.es,t);e[0]=base*(1+dr[0]);
+  for(let a=1;a<A;a++)e[a]=(t==0?e[a-1]:E[t-1][a-1])*(1+dr[a]);
+  V.push(v);E.push(e);
+  const tot=v.reduce((a,b)=>a+b,0),avg=tot?v.reduce((a,x,i)=>a+x*e[i],0)/tot:0,k=p.vkt*vm(p.vs,t);
+  o.yrs.push(+p.y0+t);o.tot.push(tot);o.avg.push(avg);o.vk.push(k);o.age.push(tot?v.reduce((a,x,i)=>a+x*(i+1),0)/tot:0);o.ef.push(100*em_(p.es,t));
+  o.em.push(tot*k*avg*365/1e6);o.grp.push([0,1,2,3,4].map(j=>v.slice(j*5,j==4?23:j*5+5).reduce((a,b)=>a+b,0)));
+  if(t==0)o.efAge=e.slice();
+ }
+ return o;
 }
-
-const PAD = {l:30, r:10, t:10, b:18};
-const VB = {w:350, h:130};
-
-function xToPix(cfg, i){ return PAD.l + (i/(cfg.x.length-1)) * (VB.w - PAD.l - PAD.r); }
-function yToPix(cfg, v){ return VB.h - PAD.b - ((v - cfg.yMin) / (cfg.yMax - cfg.yMin))*(VB.h - PAD.t - PAD.b); }
-function pixToY(cfg, py){ return cfg.yMin + ((VB.h - PAD.b - py) / (VB.h - PAD.t - PAD.b))*(cfg.yMax - cfg.yMin); }
-
-function initCurveSVG(svg, cfg){
-  drawCurveSVG(svg, cfg);
-  let dragIdx = null;
-
-  function localPoint(evt){
-    const rect = svg.getBoundingClientRect();
-    const cx = evt.touches ? evt.touches[0].clientX : evt.clientX;
-    const cy = evt.touches ? evt.touches[0].clientY : evt.clientY;
-    return { px: (cx - rect.left) / rect.width * VB.w, py: (cy - rect.top) / rect.height * VB.h };
-  }
-
-  function onDown(evt){
-    evt.preventDefault(); const {px,py} = localPoint(evt);
-    let best=0, bd=Infinity;
-    cfg.x.forEach((v,i)=>{ const d = Math.abs(xToPix(cfg,i) - px); if(d<bd){bd=d; best=i;} });
-    dragIdx = best; applyDrag(py, evt.shiftKey);
-  }
-  function onMove(evt){
-    if(dragIdx===null) return; evt.preventDefault();
-    applyDrag(localPoint(evt).py, evt.shiftKey);
-  }
-  function onUp(){ dragIdx=null; }
-
-  function applyDrag(py, fine){
-    let v = Math.min(cfg.yMax, Math.max(cfg.yMin, pixToY(cfg, py)));
-    const cur = state[cfg.key][dragIdx];
-    let target = v;
-    if(fine) target = cur + (v-cur)*0.25;
-    const delta = target - cur;
-
-    // Pull the whole curve into a smooth bump around the dragged point,
-    // rather than moving a single point in isolation.
-    const n = state[cfg.key].length;
-    const sigma = Math.max(1.4, n / 4.5);
-    for(let i=0; i<n; i++){
-      const dist = i - dragIdx;
-      const weight = Math.exp(-(dist*dist) / (2*sigma*sigma));
-      let nv = state[cfg.key][i] + delta*weight;
-      nv = Math.min(cfg.yMax, Math.max(cfg.yMin, nv));
-      state[cfg.key][i] = +nv.toFixed(4);
-    }
-    drawCurveSVG(svg, cfg); recompute();
-  }
-
-  svg.addEventListener('pointerdown', onDown); svg.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+const $=id=>document.getElementById(id),f0=x=>Math.round(x).toLocaleString('en-IN');
+const sh=x=>x>=1e6?+(x/1e6).toFixed(1)+' M':x>=1e3?+(x/1e3).toFixed(1)+' K':+x.toFixed(2)+'';
+let BASE=run(DEF).em;const CSV={};let DLC=null;try{window.claude.use('downloads').then(x=>DLC=x).catch(()=>{})}catch(_){}
+const csv=r=>r.map(a=>a.map(c=>/[",\n]/.test(c)?'"'+String(c).replace(/"/g,'""')+'"':c).join(',')).join('\r\n');
+function chart(id,xs,S,o={}){
+ const W=640,H=300,L=66,R=14,T=14,B=46,st=o.stack;let mx=0;
+ if(st)xs.forEach((_,i)=>mx=Math.max(mx,S.reduce((a,s)=>a+s.d[i],0)));else S.forEach(s=>mx=Math.max(mx,...s.d));
+ mx=mx||1;const u=Math.pow(10,Math.floor(Math.log10(mx))),m=[1,2,2.5,5,10].find(k=>k*u>=mx*1.04)*u;
+ const X=i=>L+(W-L-R)*i/(xs.length-1),Y=v=>T+(H-T-B)*(1-v/m);let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label||'chart'}" font-family="Inter,sans-serif" font-size="14">`;
+ for(let i=0;i<=4;i++){const v=m*i/4;s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".15"/><text x="${L-8}" y="${Y(v)+5}" text-anchor="end" fill="currentColor">${sh(v)}</text>`}
+ const step=xs.length>20?5:xs.length>10?2:1;xs.forEach((x,i)=>{if(i%step==0)s+=`<text x="${X(i)}" y="${H-24}" text-anchor="middle" fill="currentColor">${o.xl?o.xl(x):x}</text>`});
+ s+=`<text x="${(L+W)/2}" y="${H-4}" text-anchor="middle" fill="currentColor" opacity=".75">${o.xt||''}</text><text transform="translate(14 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle" fill="currentColor" opacity=".75">${o.yt||''}</text>`;
+ if(st){const c=xs.map(()=>0);S.forEach((se,k)=>{const lo=c.slice();se.d.forEach((v,i)=>c[i]+=v);const top=c.map((v,i)=>`${X(i)},${Y(v)}`),bot=lo.map((v,i)=>`${X(i)},${Y(v)}`).reverse();s+=`<polygon points="${top.concat(bot).join(' ')}" fill="${se.c}"/>`})}
+ else S.forEach(se=>{s+=`<polyline fill="none" stroke="${se.c}" stroke-width="${se.w||3}" ${se.dash?'stroke-dasharray="7 6"':''} points="${se.d.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`});
+ $(id).innerHTML=s+'</svg>';
+ if(o.leg)$(o.leg).innerHTML=S.map(se=>`<span style="--c:${se.c}">${se.n}</span>`).join('');
 }
-
-function fmtAxis(val) {
-  return (Math.abs(val) < 0.1 || val % 1 !== 0) ? val.toFixed(2) : val.toFixed(0);
+function render(){
+ const o=run(P),n=o.em.length-1,y=o.yrs;
+ const ge=j=>o.grp.map(r=>r[j]);
+ chart('c2',y,GL.map((g,j)=>({n:g,d:ge(j),c:COL[j]})),{stack:1,yt:'Vehicles',xt:'Year',leg:'l2',label:'Vehicles by age group'});
+ chart('c3a',o.efAge.map((_,i)=>i+1),[{n:'Emission factor (g per km)',d:o.efAge,c:COL[3]}],{yt:'g per km',xt:'Age of vehicle (years)',label:'Emission factor by age'});
+ chart('c3b',y,[{n:'Fleet average',d:o.avg,c:COL[0]}],{yt:'g per km',xt:'Year',label:'Fleet average emission factor'});
+ const flat=y.map(()=>100);
+ chart('c4a',y,[{n:'',d:flat,c:'#888',dash:1,w:2},{n:'',d:y.map((_,t)=>100*vm(P.vs,t)),c:COL[1]}],{yt:'% of today',xt:'Year',label:'Driving per vehicle'});
+ chart('c4b',y,[{n:'',d:flat,c:'#888',dash:1,w:2},{n:'',d:o.ef,c:COL[2]}],{yt:'% of today',xt:'Year',label:'New vehicle emission factor'});
+ chart('c5',y,[{n:'Saved starting point',d:BASE,c:'#8a8f86',dash:1,w:3},{n:'Your current choices',d:o.em,c:COL[0],w:4}],{yt:'Tons per year',xt:'Year',leg:'l5',label:'Total emissions'});
+ const c0=o.em[0],cn=o.em[n],ch=(cn/c0-1)*100,cum=a=>a.reduce((x,z)=>x+z,0),bn=BASE[n],dv=(cn/bn-1)*100,p=P.pol;
+ $('kp').innerHTML=[[f0(c0),`tons of ${p} in ${y[0]}`],[f0(cn),`tons in ${y[n]} (${ch>=0?'+':''}${ch.toFixed(0)}% vs ${y[0]})`],[f0(cum(o.em)),`tons added over 31 years`],[(dv>=0?'+':'')+dv.toFixed(0)+'%',`in ${y[n]} vs saved starting point`]].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+ $('tb').innerHTML='<table><tr><th>Year</th><th>Vehicles</th><th>km/day</th><th>g/km</th><th>Tons/yr</th></tr>'+y.map((v,i)=>`<tr><td>${v}</td><td>${f0(o.tot[i])}</td><td>${o.vk[i].toFixed(1)}</td><td>${o.avg[i].toFixed(2)}</td><td>${f0(o.em[i])}</td></tr>`).join('')+'</table>';
+ $('mix').innerHTML=P.sp.map((x,j)=>x?`<div style="width:${x}%;background:${COL[j]}">${x>=8?x+'%':''}</div>`:'').join('');$('tot').innerHTML='<span class="ok">✓ Total: 100%. The last group gets whatever is left.</span>';
+ const K=(b,s)=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`,pc=x=>(x>=0?'+':'')+x.toFixed(0)+'%',old=o.grp[n].slice(2).reduce((a,b)=>a+b,0)/o.tot[n]*100,nc=run({...P,vs:0,es:0}).em[n],L=(id,h)=>{const el=$(id),t='<div class="lt">⚡ Live result · updates as you type</div><div class="kpis">'+h+'</div>';if(el.innerHTML!==t){el.innerHTML=t;el.classList.remove('fl');void el.offsetWidth;el.classList.add('fl')}};
+ CSV.tb=csv([['Year','Vehicles','Distance per vehicle (km per day)','Average emission factor (g per km)','Emissions (tons per year)']].concat(y.map((v,i)=>[v,+o.tot[i].toFixed(1),+o.vk[i].toFixed(2),+o.avg[i].toFixed(4),+o.em[i].toFixed(2)])));
+ L('lv0',K(f0(c0),`tons of ${p} from ${P.cat} in ${y[0]}`)+K(f0(cn),`tons in ${y[n]}`)+K(pc(ch),`change over 30 years`));
+ L('lv1',K(f0(o.tot[0]),`${P.cat} still on the road in ${y[0]}`)+K(f0(o.tot[n]),`${P.cat} in ${y[n]}`)+K(f0(c0),`tons of ${p} per year today`));
+ L('lv2',K(o.age[0].toFixed(1)+' → '+o.age[n].toFixed(1),'average age of the fleet (years)')+K(old.toFixed(0)+'%',`older than 10 years in ${y[n]}`)+K(f0(o.tot[n]),`vehicles on the road in ${y[n]}`));
+ L('lv3',K(o.avg[0].toFixed(2)+' → '+o.avg[n].toFixed(2),'fleet average, g per km')+K((c0*1000/o.tot[0]).toFixed(1)+' kg',`${p} per vehicle per year`)+K(f0(c0),`tons of ${p} in ${y[0]}`));
+ L('lv4',K(f0(cn),`tons in ${y[n]} with your choices`)+K(f0(nc),`tons in ${y[n]} if nothing changes`)+K(f0(nc-cn),`tons avoided (${pc((cn/nc-1)*100)})`));
+ $('bar').innerHTML=`${P.cat}: <b>${f0(c0)}</b> tons of ${p} in ${y[0]} → <b>${f0(cn)}</b> tons in ${y[n]} (${ch>=0?'+':''}${ch.toFixed(0)}%)`;
 }
-
-// Catmull-Rom -> cubic Bezier smooth path through points
-function smoothPath(pts){
-  if(pts.length < 3) return 'M' + pts.map(p=>`${p[0]},${p[1]}`).join(' L');
-  let d = `M${pts[0][0]},${pts[0][1]}`;
-  for(let i=0; i<pts.length-1; i++){
-    const p0 = pts[i-1] || pts[i];
-    const p1 = pts[i];
-    const p2 = pts[i+1];
-    const p3 = pts[i+2] || p2;
-    const c1x = p1[0] + (p2[0]-p0[0])/6;
-    const c1y = p1[1] + (p2[1]-p0[1])/6;
-    const c2x = p2[0] - (p3[0]-p1[0])/6;
-    const c2y = p2[1] - (p3[1]-p1[1])/6;
-    d += ` C${c1x},${c1y} ${c2x},${c2y} ${p2[0]},${p2[1]}`;
-  }
-  return d;
-}
-
-function drawCurveSVG(svg, cfg){
-  const vals = state[cfg.key];
-  let grid = '', yLabels = '';
-  
-  for(let g=0; g<=4; g++){
-    const gy = PAD.t + g*(VB.h-PAD.t-PAD.b)/4;
-    const val = cfg.yMax - g*(cfg.yMax - cfg.yMin)/4;
-    grid += `<line x1="${PAD.l}" y1="${gy}" x2="${VB.w-PAD.r}" y2="${gy}" stroke="#dde3d9" stroke-width="1"/>`;
-    yLabels += `<text x="${PAD.l-5}" y="${gy+3}" text-anchor="end" font-size="9" font-family="Inter" fill="#5c6b58">${fmtAxis(val)}</text>`;
-  }
-
-  let xLabels = '';
-  const mid = Math.floor(cfg.x.length / 2);
-  const end = cfg.x.length - 1;
-  [0, mid, end].forEach(i => {
-    xLabels += `<text x="${xToPix(cfg, i)}" y="${VB.h - 3}" text-anchor="middle" font-size="9" font-family="Inter" fill="#5c6b58">${cfg.x[i]}</text>`;
-  });
-
-  const defPath = smoothPath(DEFAULTS[cfg.key].map((v,i)=>[xToPix(cfg,i), yToPix(cfg,v)]));
-  const path = smoothPath(vals.map((v,i)=>[xToPix(cfg,i), yToPix(cfg,v)]));
-  const dots = vals.map((v,i)=>`<circle cx="${xToPix(cfg,i)}" cy="${yToPix(cfg,v)}" r="3.5" fill="${cfg.color}" stroke="#fff" stroke-width="1.2"/>`).join('');
-
-  svg.innerHTML = `
-    ${grid} ${yLabels} ${xLabels}
-    <path d="${defPath}" fill="none" stroke="#aab3a7" stroke-width="1.2" stroke-dasharray="3,3"/>
-    <path d="${path}" fill="none" stroke="${cfg.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
-    ${dots}
-  `;
-}
-
-function computeSeries(surv, det, ageProf, growth, efTrend, baseVehicles, vkt, newEF, retireAge){
-  const sumProf = ageProf.reduce((a,b)=>a+Math.max(b,0),0) || 1;
-  const profN = ageProf.map(v=>Math.max(v,0)/sumProf);
-  const cohorts = ageX.map((age,i)=>({ startAge:age, bornAtSimYear:0, count0: baseVehicles*profN[i], ef0: newEF }));
-  
-  let totalPrev = baseVehicles;
-  const emissionsTons = [];
-
-  for(let y=1; y<=YEARS; y++){
-    const newCount = Math.max(totalPrev * growth[y-1], 0);
-    if(newCount > 0) cohorts.push({ startAge:0, bornAtSimYear:y, count0:newCount, ef0: newEF*efTrend[y-1] });
-
-    let totalVehicles = 0, totalEmission = 0; 
-    for(const c of cohorts){
-      const age = c.startAge + (y - c.bornAtSimYear);
-      if(age < 1 || age > retireAge || age > AGE_N) continue;
-      
-      const survAtAge = surv[Math.min(age,AGE_N)-1];
-      const survAtStart = c.startAge===0 ? 1 : surv[Math.min(c.startAge,AGE_N)-1];
-      const count = c.count0 * Math.max(survAtStart>0 ? survAtAge/survAtStart : 0, 0);
-      
-      if(count > 0){
-        totalVehicles += count;
-        totalEmission += count * vkt * (c.ef0 * det[Math.min(age,AGE_N)-1]) * 365 / 1e6;
-      }
-    }
-    totalPrev = totalVehicles;
-    emissionsTons.push(totalEmission);
-  }
-  return emissionsTons;
-}
-
-function drawOutputChart(defaultSeries, scenarioSeries){
-  const svg = document.getElementById('outSvg');
-  const n = defaultSeries.length;
-  const yMax = Math.max(...defaultSeries, ...scenarioSeries) * 1.12;
-  
-  const OUT_VB = {w:900, h:500}, OUT_PAD = {l:50, r:20, t:20, b:32};
-  const xp = i => OUT_PAD.l + (i/(n-1))*(OUT_VB.w-OUT_PAD.l-OUT_PAD.r);
-  const yp = v => OUT_VB.h-OUT_PAD.b - (v/yMax)*(OUT_VB.h-OUT_PAD.t-OUT_PAD.b);
-
-  let grid='', labels='';
-  for(let g=0; g<=5; g++){
-    const gy = yp(yMax*g/5);
-    grid += `<line x1="${OUT_PAD.l}" y1="${gy}" x2="${OUT_VB.w-OUT_PAD.r}" y2="${gy}" stroke="#dde3d9" stroke-width="1"/>`;
-    labels += `<text x="${OUT_PAD.l-10}" y="${gy+4}" text-anchor="end" font-size="12" font-family="Inter" fill="#5c6b58">${fmt(yMax*g/5)}</text>`;
-  }
-  [0, 4, 9, 14, 19, 24, 29].forEach(i=>{
-    labels += `<text x="${xp(i)}" y="${OUT_VB.h-8}" text-anchor="middle" font-size="12" font-family="Inter" fill="#5c6b58">Year ${i+1}</text>`;
-  });
-
-  const defPath = smoothPath(defaultSeries.map((v,i)=>[xp(i), yp(v)]));
-  const scnPath = smoothPath(scenarioSeries.map((v,i)=>[xp(i), yp(v)]));
-  const areaPath = scnPath + ` L${xp(n-1)},${yp(0)} L${xp(0)},${yp(0)} Z`;
-
-  svg.innerHTML = `
-    ${grid}
-    <path d="${areaPath}" fill="#b5750f" opacity="0.1"/>
-    <path d="${defPath}" fill="none" stroke="#5c6b58" stroke-width="2" stroke-dasharray="6,5"/>
-    <path d="${scnPath}" fill="none" stroke="#b5750f" stroke-width="3.5" stroke-linejoin="round"/>
-    ${labels}
-  `;
-}
-
-function fmt(v){ return v>=1000 ? (v/1000).toFixed(1)+'k' : v.toFixed(0); }
-
-let defaultSeriesCache = null;
-function recompute(){
-  const bv = +document.getElementById('baseVehicles').value || 0;
-  const vk = +document.getElementById('vkt').value || 0;
-  const ef = +document.getElementById('newEF').value || 0;
-  const ra = +document.getElementById('retireAge').value || AGE_N;
-
-  if(!defaultSeriesCache) defaultSeriesCache = computeSeries(DEFAULTS.survival, DEFAULTS.deterioration, DEFAULTS.ageProfile, DEFAULTS.growth, DEFAULTS.efTrend, bv, vk, ef, ra);
-  const scn = computeSeries(state.survival, state.deterioration, state.ageProfile, state.growth, state.efTrend, bv, vk, ef, ra);
-  
-  drawOutputChart(defaultSeriesCache, scn);
-  
-  document.getElementById('statDefault').textContent = fmt(defaultSeriesCache[29])+' t';
-  document.getElementById('statScenario').textContent = fmt(scn[29])+' t';
-  
-  const cum = scn.reduce((a,b)=>a+b,0) - defaultSeriesCache.reduce((a,b)=>a+b,0);
-  document.getElementById('statCumDelta').textContent = (cum>0?'+':'') + fmt(cum) + ' t';
-}
-
-function invalidate() { defaultSeriesCache = null; recompute(); }
-['baseVehicles','vkt','newEF','retireAge'].forEach(id=> document.getElementById(id).addEventListener('input', invalidate));
-document.getElementById('retireRange').addEventListener('input', e=>{ document.getElementById('retireAge').value = e.target.value; invalidate(); });
-
-CURVES.forEach(buildCurveCard);
-document.getElementById('resetAll').addEventListener('click', ()=>{
-  CURVES.forEach(cfg=>{
-    state[cfg.key] = DEFAULTS[cfg.key].slice();
-    drawCurveSVG(document.querySelector(`svg[data-key="${cfg.key}"]`), cfg);
-  });
-  invalidate();
-});
-recompute();
-</script>
-</body>
-</html>
+const TABS=['Start','Your fleet','Ageing','Per km','What if?','Results','Learn'],secs=[...document.querySelectorAll('section')];
+$('nav').innerHTML=TABS.map((t,i)=>`<button data-go="${i}"><i>${i}</i>${t}</button>`).join('');
+function show(i){secs.forEach((s,j)=>s.classList.toggle('on',i==j));[...$('nav').children].forEach((b,j)=>b.classList.toggle('on',i==j));scrollTo(0,0)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)show(+b.dataset.go)});
+$('split').innerHTML=GL.map((g,i)=>`<div><label><span class="sw" style="--c:${COL[i]}">${g}</span><small>% of fleet${i==4?' · filled in automatically':''}</small></label><input data-k="sp${i}" type="number" min="0" max="100" step="1"${i==4?' readonly style="background:var(--gbg)"':''}></div>`).join('');
+function dv(){P.sp[4]=100-P.sp.slice(0,4).reduce((a,b)=>a+b,0)}
+function sync(){document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;if(el===document.activeElement&&el.type=='number')return;el.value=k.startsWith('sp')?P.sp[+k[2]]:P[k]})}
+document.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const v=e.target.type=='text'?e.target.value:(e.target.value===''?0:+e.target.value);if(k.startsWith('sp')){const i=+k[2];if(i<4){const room=100-P.sp.reduce((a,b,j)=>j==i||j==4?a:a+b,0),c=Math.max(0,Math.min(v,room));if(c!==v)e.target.value=c;P.sp[i]=c;dv();sync()}}else P[k]=v;render()});
+$('rsp').onclick=()=>{P.sp=DEF.sp.slice();sync();render()};$('sv').onclick=()=>{BASE=run(P).em;render()};$('rs').onclick=()=>{BASE=run(DEF).em;render()};
+sync();show(0);render();
+async function png(id){
+ const box=$(id),sv=box.querySelector('svg').cloneNode(true);sv.setAttribute('xmlns','http://www.w3.org/2000/svg');sv.setAttribute('width',640);sv.setAttribute('height',300);
+ const x=new XMLSerializer().serializeToString(sv).replace(/currentColor/g,'#1d261c'),title=box.parentNode.querySelector('h3').textContent,lg=[...box.parentNode.querySelectorAll('.leg span')].map(s=>[s.style.getPropertyValue('--c'),s.textContent]);
+ const img=new Image();await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)});
+ const k=2,hh=lg.length?100:54,H=300+hh+26,c=document.createElement('canvas');c.width=640*k;c.height=H*k;const g=c.getContext('2d');g.scale(k,k);
+ g.fillStyle='#fff';g.fillRect(0,0,640,H);g.fillStyle='#164D12';g.font='700 20px Georgia,serif';g.fillText(title,16,32);
+ let lx=16,ly=62;g.font='15px sans-serif';lg.forEach(([col,t])=>{const w=g.measureText(t).width+34;if(lx+w>630){lx=16;ly+=24}g.fillStyle=col;g.fillRect(lx,ly-12,14,14);g.fillStyle='#1d261c';g.fillText(t,lx+20,ly);lx+=w});
+ g.drawImage(img,0,hh);g.fillStyle='#55604f';g.font='14px sans-serif';g.fillText('Urban Emissions VAPIS · urbanemissions.info/tools',16,H-8);
+ return new Promise(r=>c.toBlob(r,'image/png'))}
+const FN={c2:'vehicles-by-age-group',c3a:'emission-factor-by-age',c3b:'fleet-average-emission-factor',c4a:'driving-per-vehicle',c4b:'new-vehicle-emission-factor',c5:'total-emissions',tb:'year-by-year-table'};
+Object.keys(FN).forEach(id=>{const b=document.createElement('button');b.className='btn alt';b.style.cssText='margin-top:10px;padding:9px 16px;font-size:1rem';b.textContent='⬇ Download as '+(id=='tb'?'CSV':'image (PNG)');b.dataset.dl=id;$(id).parentNode.appendChild(b)});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-dl]');if(!b)return;const t=b.textContent,say=m=>{b.textContent=m;setTimeout(()=>b.textContent=t,4000)};
+ if(!DLC){say('Saving files is not available here. Please open this in a browser tab.');return}
+ try{const id=b.dataset.dl;await DLC.save(id=='tb'?{filename:FN[id]+'.csv',data:CSV.tb}:{filename:FN[id]+'.png',data:await png(id)})}catch(err){if(!err||err.code!=='declined')say('Could not save the file. Please try again.')}});
+</script></body></html>

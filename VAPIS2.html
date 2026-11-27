@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VAPIS · Vehicular Emissions Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  /* =========================================================
+     BASE STYLES & VIEWPORT LOCK (100vh)
+     ========================================================= */
+  :root {
+    --green: #164D12;
+    --green-light: #2c7a26;
+    --green-pale: #e7efe4;
+    --bg: #f5f6f4;
+    --card: #ffffff;
+    --ink: #1c231b;
+    --muted: #5c6b58;
+    --border: #dde3d9;
+    --amber: #b5750f;
+    --amber-pale: #fbf1e0;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; background: var(--bg); }
+
+  #vapis-root {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--ink);
+    padding: 12px clamp(10px, 2vw, 20px);
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  #vapis-root h1, #vapis-root h2, #vapis-root h3 {
+    font-family: 'Source Serif 4', Georgia, serif;
+    color: var(--green);
+    margin: 0;
+  }
+
+  /* Header Bar */
+  .vapis-header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px; margin-bottom: 10px; flex-shrink: 0;
+  }
+  .vapis-header h1 { font-size: 22px; font-weight: 700; line-height: 1;}
+  .vapis-header p { margin: 2px 0 0 0; color: var(--muted); font-size: 12px; }
+  .vapis-meta { text-align: right; font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+  .vapis-meta b { color: var(--green); }
+
+  /* =========================================================
+     SPLIT LAYOUT (Fills Viewport Height)
+     ========================================================= */
+  .vapis-split {
+    display: flex; flex: 1; min-height: 0; width: 100%; gap: 16px;
+  }
+  
+  /* Left Panel: Single Column Stack */
+  .vapis-left { 
+    flex: 1 1 clamp(230px, 26vw, 350px);
+    width: clamp(230px, 26vw, 350px);
+    max-width: 400px;
+    min-width: 0;
+    height: 100%; 
+    display: flex; flex-direction: column; overflow-y: auto; padding-right: 4px;
+  }
+  .vapis-left::-webkit-scrollbar { width: 5px; }
+  .vapis-left::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* Right Panel: Auto-Stretching Output */
+  .vapis-right { 
+    flex: 2 1 0; height: 100%; display: flex; flex-direction: column; 
+    gap: 10px; min-width: 0; min-height: 0;
+  }
+
+  /* =========================================================
+     PARAMETERS GRID
+     ========================================================= */
+  .vapis-params-grid { 
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+    gap: 6px; margin-bottom: 10px; flex-shrink: 0;
+  }
+  .vapis-param-card { 
+    background: var(--card); border: 1px solid var(--border); 
+    border-radius: 8px; padding: 6px 8px; 
+  }
+  .vapis-param-card .vapis-field-head { 
+    display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; 
+  }
+  .vapis-param-card .vapis-field-head label { font-weight: 600; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;}
+  .vapis-param-card .vapis-unit { font-weight: 500; color: var(--muted); font-size: 10px; }
+  .vapis-param-card input[type=number] { 
+    width: 100%; padding: 2px 4px; border: 1px solid var(--border); 
+    border-radius: 4px; font-size: 13px; font-weight: 600;
+    background: #fbfcfa; color: var(--green); font-family: 'Inter', sans-serif;
+  }
+  .vapis-param-card input[type=number]:focus { outline: 1px solid var(--green-light); }
+  .vapis-param-card input[type=range] { width: 100%; margin-top: 2px; accent-color: var(--green-light); height: 12px;}
+
+  /* =========================================================
+     CURVE CARDS (Streamlined with Info Tooltips)
+     ========================================================= */
+  .section-title { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .section-title h2 { font-size: 15px; margin: 0; }
+  .section-title .line { flex: 1; height: 1px; background: var(--border); }
+
+  .curve-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+  }   
+  .curve-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 8px;
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .curve-card .ch { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .curve-card .ch-title { display: flex; align-items: center; gap: 5px; }
+  .curve-card h3 { font-size: 13px; margin: 0; font-family: 'Source Serif 4', serif; }
+  
+  /* Hoverable Info Tag */
+  .info-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    font-size: 9px;
+    font-weight: 600;
+    cursor: help;
+    position: relative;
+    user-select: none;
+    line-height: 1;
+  }
+  .info-tag:hover {
+    background: var(--green-pale);
+    color: var(--green);
+    border-color: var(--green-light);
+  }
+  .info-tag::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--ink);
+    color: #fff;
+    padding: 5px 9px;
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 400;
+    width: 180px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.15s ease, visibility 0.15s ease;
+    z-index: 100;
+    pointer-events: none;
+    line-height: 1.3;
+    font-family: 'Inter', sans-serif;
+  }
+  .info-tag:hover::after {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .curve-card .reset {
+    font-size: 9.5px; font-weight: 600; color: var(--muted); background: var(--bg);
+    border: 1px solid var(--border); padding: 1px 6px; border-radius: 4px; cursor: pointer;
+  }
+  .curve-card .reset:hover { color: var(--green); border-color: var(--green); background: var(--green-pale); }
+  
+  .curve-svg {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    display: block;
+    cursor: crosshair;
+    touch-action: none;
+    background: #fafbfa;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }  
+
+  /* =========================================================
+     OUTPUT SUMMARY & MASSIVE CHART
+     ========================================================= */
+  .vapis-right-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
+  }
+  .vapis-summary {
+    display: flex; flex-direction: row; align-items: center; justify-content: space-between;
+    background: linear-gradient(135deg, var(--green), #1f6418);
+    border-radius: 8px; padding: 10px 18px; color: #fff; flex-shrink: 0;
+  }
+  .vapis-summary-block { display: flex; flex-direction: column; }
+  .vapis-total-label { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; opacity: .85; }
+  .vapis-total-value { font-family: 'Source Serif 4', serif; font-size: 20px; font-weight: 700; line-height: 1.1; }
+  .vapis-total-value.amber { color: var(--amber-pale); }
+  
+  .vapis-reset-btn {
+    background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.4);
+    color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; text-align: center;
+  }
+  .vapis-reset-btn:hover { background: rgba(255,255,255,.25); }
+  
+  #chartWrap { width: 100%; flex: 1; min-height: 0; margin-top: 4px; position: relative; }
+  #outSvg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  /* =========================================================
+     RESPONSIVE BREAKPOINTS
+     ========================================================= */
+  @media (max-width: 900px), (max-height: 560px) {
+    html, body { overflow-y: auto; }
+    #vapis-root { height: auto; min-height: 100vh; overflow: visible; }
+    .vapis-split { flex-direction: column; height: auto; }
+    .vapis-left {
+      width: 100%; max-width: 100%; flex: 0 0 auto;
+      height: auto; max-height: 46vh; overflow-y: auto;
+    }
+    .vapis-right { height: auto; flex: 0 0 auto; }
+    .vapis-right-box { min-height: 360px; }
+    .vapis-summary { flex-wrap: wrap; gap: 8px; }
+  }
+
+  @media (max-width: 480px) {
+    .vapis-header { flex-direction: column; align-items: flex-start; gap: 2px; }
+    .vapis-meta { text-align: left; }
+    .vapis-params-grid { grid-template-columns: repeat(2, 1fr); }
+    .vapis-summary { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div id="vapis-root">
+  
+  <header class="vapis-header">
+    <div>
+      <h1>VAPIS</h1>
+      <p>Vehicular Air Pollution Information System — Web Edition</p>
+    </div>
+    <div class="vapis-meta">
+      Base year: <b>2026</b> | Horizon: <b>30 yrs</b>
+    </div>
+  </header>
+
+  <div class="vapis-split">
+    
+    <!-- LEFT PANEL: Compact Single Column -->
+    <div class="vapis-left">
+      <div class="vapis-params-grid">
+        <div class="vapis-param-card">
+          <div class="vapis-field-head"><label>Vehicles</label><span class="vapis-unit">units</span></div>
+          <input type="number" id="baseVehicles" value="100000" step="1000">
+        </div>
+        <div class="vapis-param-card">
+          <div class="vapis-field-head"><label>VKT</label><span class="vapis-unit">km/d</span></div>
+          <input type="number" id="vkt" value="40" step="1">
+        </div>
+        <div class="vapis-param-card">
+          <div class="vapis-field-head"><label>Base EF</label><span class="vapis-unit">g/km</span></div>
+          <input type="number" id="newEF" value="4.0" step="0.1">
+        </div>
+        <div class="vapis-param-card">
+          <div class="vapis-field-head"><label>Retire</label><span class="vapis-unit">yrs</span></div>
+          <input type="number" id="retireAge" value="20" step="1">
+          <input type="range" id="retireRange" min="5" max="23" value="20">
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h2>Editable Scenarios</h2>
+        <div class="line"></div>
+      </div>
+
+      <div class="curve-grid" id="curveGrid"></div>
+    </div>
+
+    <!-- RIGHT PANEL: Maximized Viewport-Filling Chart -->
+    <div class="vapis-right">
+      
+      <div class="vapis-summary">
+        <div class="vapis-summary-block">
+          <div class="vapis-total-label">Default (Yr 30)</div>
+          <div class="vapis-total-value" id="statDefault">—</div>
+        </div>
+        <div class="vapis-summary-block">
+          <div class="vapis-total-label">Scenario (Yr 30)</div>
+          <div class="vapis-total-value amber" id="statScenario">—</div>
+        </div>
+        <div class="vapis-summary-block">
+          <div class="vapis-total-label">30-Yr Difference</div>
+          <div class="vapis-total-value" id="statCumDelta">—</div>
+        </div>
+        <button class="vapis-reset-btn" id="resetAll">Reset All Curves</button>
+      </div>
+
+      <div class="vapis-right-box">
+        <div class="section-title" style="margin-bottom: 4px;">
+          <h2 style="font-size: 16px;">Emissions Trajectory (Tons/Year)</h2>
+        </div>
+        <div id="chartWrap"><svg id="outSvg" viewBox="0 0 900 500" preserveAspectRatio="none"></svg></div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+const AGE_N = 23;
+const YEARS = 30;
+const ageX = d3range(1, AGE_N+1);
+const yearX = d3range(1, YEARS+1);
+function d3range(a,b){const o=[];for(let i=a;i<b;i++)o.push(i);return o;}
+
+const DEFAULTS = {
+  survival: [1,0.999,0.997,0.992,0.983,0.968,0.946,0.915,0.875,0.824,0.764,0.694, 0.617,0.534,0.45,0.368,0.29,0.221,0.161,0.113,0.075,0.047,0.028],
+  deterioration: ageX.map(a => +(Math.pow(1.045, a-1)).toFixed(3)),
+  ageProfile: ageX.map(a => +(Math.exp(-0.22*(a-1))).toFixed(4)),
+  growth: yearX.map(()=> 0.03),
+  efTrend: yearX.map(()=> 1.0),
+};
+
+(function(){
+  const s = DEFAULTS.ageProfile.reduce((a,b)=>a+b,0);
+  DEFAULTS.ageProfile = DEFAULTS.ageProfile.map(v=>+(v/s).toFixed(5));
+})();
+
+const state = {
+  survival: DEFAULTS.survival.slice(),
+  deterioration: DEFAULTS.deterioration.slice(),
+  ageProfile: DEFAULTS.ageProfile.slice(),
+  growth: DEFAULTS.growth.slice(),
+  efTrend: DEFAULTS.efTrend.slice(),
+};
+
+const CURVES = [
+  { key:'survival', title:'Survival function', desc:'Cohort survival probability by age', x: ageX, yMin:0, yMax:1.05, color:'#164D12' },
+  { key:'deterioration', title:'EF deterioration', desc:'Emission multiplier with vehicle age', x: ageX, yMin:0.8, yMax:3.2, color:'#b5750f' },
+  { key:'ageProfile', title:'Base age profile', desc:'Distribution of existing fleet ages', x: ageX, yMin:0, yMax:Math.max(...DEFAULTS.ageProfile)*1.6, color:'#2c7a26' },
+  { key:'growth', title:'Annual growth', desc:'New registration rate per year', x: yearX, yMin:-0.05, yMax:0.15, color:'#5c6b58' },
+  { key:'efTrend', title:'New-vehicle EF trend', desc:'Multiplier applied to new EF', x: yearX, yMin:0, yMax:1.6, color:'#1c231b' },
+];
+
+function buildCurveCard(cfg){
+  const card = document.createElement('div');
+  card.className = 'curve-card';
+  card.innerHTML = `
+    <div class="ch">
+      <div class="ch-title">
+        <h3>${cfg.title}</h3>
+        <span class="info-tag" data-tooltip="${cfg.desc}">ⓘ</span>
+      </div>
+      <button class="reset" data-key="${cfg.key}">Reset</button>
+    </div>
+    <svg class="curve-svg" data-key="${cfg.key}" viewBox="0 0 350 130" preserveAspectRatio="none"></svg>
+  `;
+  document.getElementById('curveGrid').appendChild(card);
+  initCurveSVG(card.querySelector('svg'), cfg);
+
+  card.querySelector('.reset').addEventListener('click', ()=>{
+    state[cfg.key] = DEFAULTS[cfg.key].slice();
+    drawCurveSVG(card.querySelector('svg'), cfg); recompute();
+  });
+}
+
+const PAD = {l:30, r:10, t:10, b:18};
+const VB = {w:350, h:130};
+
+function xToPix(cfg, i){ return PAD.l + (i/(cfg.x.length-1)) * (VB.w - PAD.l - PAD.r); }
+function yToPix(cfg, v){ return VB.h - PAD.b - ((v - cfg.yMin) / (cfg.yMax - cfg.yMin))*(VB.h - PAD.t - PAD.b); }
+function pixToY(cfg, py){ return cfg.yMin + ((VB.h - PAD.b - py) / (VB.h - PAD.t - PAD.b))*(cfg.yMax - cfg.yMin); }
+
+function initCurveSVG(svg, cfg){
+  drawCurveSVG(svg, cfg);
+  let dragIdx = null;
+
+  function localPoint(evt){
+    const rect = svg.getBoundingClientRect();
+    const cx = evt.touches ? evt.touches[0].clientX : evt.clientX;
+    const cy = evt.touches ? evt.touches[0].clientY : evt.clientY;
+    return { px: (cx - rect.left) / rect.width * VB.w, py: (cy - rect.top) / rect.height * VB.h };
+  }
+
+  function onDown(evt){
+    evt.preventDefault(); const {px,py} = localPoint(evt);
+    let best=0, bd=Infinity;
+    cfg.x.forEach((v,i)=>{ const d = Math.abs(xToPix(cfg,i) - px); if(d<bd){bd=d; best=i;} });
+    dragIdx = best; applyDrag(py, evt.shiftKey);
+  }
+  function onMove(evt){
+    if(dragIdx===null) return; evt.preventDefault();
+    applyDrag(localPoint(evt).py, evt.shiftKey);
+  }
+  function onUp(){ dragIdx=null; }
+
+  function applyDrag(py, fine){
+    let v = Math.min(cfg.yMax, Math.max(cfg.yMin, pixToY(cfg, py)));
+    const cur = state[cfg.key][dragIdx];
+    let target = v;
+    if(fine) target = cur + (v-cur)*0.25;
+    const delta = target - cur;
+
+    // Pull the whole curve into a smooth bump around the dragged point,
+    // rather than moving a single point in isolation.
+    const n = state[cfg.key].length;
+    const sigma = Math.max(1.4, n / 4.5);
+    for(let i=0; i<n; i++){
+      const dist = i - dragIdx;
+      const weight = Math.exp(-(dist*dist) / (2*sigma*sigma));
+      let nv = state[cfg.key][i] + delta*weight;
+      nv = Math.min(cfg.yMax, Math.max(cfg.yMin, nv));
+      state[cfg.key][i] = +nv.toFixed(4);
+    }
+    drawCurveSVG(svg, cfg); recompute();
+  }
+
+  svg.addEventListener('pointerdown', onDown); svg.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+}
+
+function fmtAxis(val) {
+  return (Math.abs(val) < 0.1 || val % 1 !== 0) ? val.toFixed(2) : val.toFixed(0);
+}
+
+// Catmull-Rom -> cubic Bezier smooth path through points
+function smoothPath(pts){
+  if(pts.length < 3) return 'M' + pts.map(p=>`${p[0]},${p[1]}`).join(' L');
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for(let i=0; i<pts.length-1; i++){
+    const p0 = pts[i-1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i+1];
+    const p3 = pts[i+2] || p2;
+    const c1x = p1[0] + (p2[0]-p0[0])/6;
+    const c1y = p1[1] + (p2[1]-p0[1])/6;
+    const c2x = p2[0] - (p3[0]-p1[0])/6;
+    const c2y = p2[1] - (p3[1]-p1[1])/6;
+    d += ` C${c1x},${c1y} ${c2x},${c2y} ${p2[0]},${p2[1]}`;
+  }
+  return d;
+}
+
+function drawCurveSVG(svg, cfg){
+  const vals = state[cfg.key];
+  let grid = '', yLabels = '';
+  
+  for(let g=0; g<=4; g++){
+    const gy = PAD.t + g*(VB.h-PAD.t-PAD.b)/4;
+    const val = cfg.yMax - g*(cfg.yMax - cfg.yMin)/4;
+    grid += `<line x1="${PAD.l}" y1="${gy}" x2="${VB.w-PAD.r}" y2="${gy}" stroke="#dde3d9" stroke-width="1"/>`;
+    yLabels += `<text x="${PAD.l-5}" y="${gy+3}" text-anchor="end" font-size="9" font-family="Inter" fill="#5c6b58">${fmtAxis(val)}</text>`;
+  }
+
+  let xLabels = '';
+  const mid = Math.floor(cfg.x.length / 2);
+  const end = cfg.x.length - 1;
+  [0, mid, end].forEach(i => {
+    xLabels += `<text x="${xToPix(cfg, i)}" y="${VB.h - 3}" text-anchor="middle" font-size="9" font-family="Inter" fill="#5c6b58">${cfg.x[i]}</text>`;
+  });
+
+  const defPath = smoothPath(DEFAULTS[cfg.key].map((v,i)=>[xToPix(cfg,i), yToPix(cfg,v)]));
+  const path = smoothPath(vals.map((v,i)=>[xToPix(cfg,i), yToPix(cfg,v)]));
+  const dots = vals.map((v,i)=>`<circle cx="${xToPix(cfg,i)}" cy="${yToPix(cfg,v)}" r="3.5" fill="${cfg.color}" stroke="#fff" stroke-width="1.2"/>`).join('');
+
+  svg.innerHTML = `
+    ${grid} ${yLabels} ${xLabels}
+    <path d="${defPath}" fill="none" stroke="#aab3a7" stroke-width="1.2" stroke-dasharray="3,3"/>
+    <path d="${path}" fill="none" stroke="${cfg.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${dots}
+  `;
+}
+
+function computeSeries(surv, det, ageProf, growth, efTrend, baseVehicles, vkt, newEF, retireAge){
+  const sumProf = ageProf.reduce((a,b)=>a+Math.max(b,0),0) || 1;
+  const profN = ageProf.map(v=>Math.max(v,0)/sumProf);
+  const cohorts = ageX.map((age,i)=>({ startAge:age, bornAtSimYear:0, count0: baseVehicles*profN[i], ef0: newEF }));
+  
+  let totalPrev = baseVehicles;
+  const emissionsTons = [];
+
+  for(let y=1; y<=YEARS; y++){
+    const newCount = Math.max(totalPrev * growth[y-1], 0);
+    if(newCount > 0) cohorts.push({ startAge:0, bornAtSimYear:y, count0:newCount, ef0: newEF*efTrend[y-1] });
+
+    let totalVehicles = 0, totalEmission = 0; 
+    for(const c of cohorts){
+      const age = c.startAge + (y - c.bornAtSimYear);
+      if(age < 1 || age > retireAge || age > AGE_N) continue;
+      
+      const survAtAge = surv[Math.min(age,AGE_N)-1];
+      const survAtStart = c.startAge===0 ? 1 : surv[Math.min(c.startAge,AGE_N)-1];
+      const count = c.count0 * Math.max(survAtStart>0 ? survAtAge/survAtStart : 0, 0);
+      
+      if(count > 0){
+        totalVehicles += count;
+        totalEmission += count * vkt * (c.ef0 * det[Math.min(age,AGE_N)-1]) * 365 / 1e6;
+      }
+    }
+    totalPrev = totalVehicles;
+    emissionsTons.push(totalEmission);
+  }
+  return emissionsTons;
+}
+
+function drawOutputChart(defaultSeries, scenarioSeries){
+  const svg = document.getElementById('outSvg');
+  const n = defaultSeries.length;
+  const yMax = Math.max(...defaultSeries, ...scenarioSeries) * 1.12;
+  
+  const OUT_VB = {w:900, h:500}, OUT_PAD = {l:50, r:20, t:20, b:32};
+  const xp = i => OUT_PAD.l + (i/(n-1))*(OUT_VB.w-OUT_PAD.l-OUT_PAD.r);
+  const yp = v => OUT_VB.h-OUT_PAD.b - (v/yMax)*(OUT_VB.h-OUT_PAD.t-OUT_PAD.b);
+
+  let grid='', labels='';
+  for(let g=0; g<=5; g++){
+    const gy = yp(yMax*g/5);
+    grid += `<line x1="${OUT_PAD.l}" y1="${gy}" x2="${OUT_VB.w-OUT_PAD.r}" y2="${gy}" stroke="#dde3d9" stroke-width="1"/>`;
+    labels += `<text x="${OUT_PAD.l-10}" y="${gy+4}" text-anchor="end" font-size="12" font-family="Inter" fill="#5c6b58">${fmt(yMax*g/5)}</text>`;
+  }
+  [0, 4, 9, 14, 19, 24, 29].forEach(i=>{
+    labels += `<text x="${xp(i)}" y="${OUT_VB.h-8}" text-anchor="middle" font-size="12" font-family="Inter" fill="#5c6b58">Year ${i+1}</text>`;
+  });
+
+  const defPath = smoothPath(defaultSeries.map((v,i)=>[xp(i), yp(v)]));
+  const scnPath = smoothPath(scenarioSeries.map((v,i)=>[xp(i), yp(v)]));
+  const areaPath = scnPath + ` L${xp(n-1)},${yp(0)} L${xp(0)},${yp(0)} Z`;
+
+  svg.innerHTML = `
+    ${grid}
+    <path d="${areaPath}" fill="#b5750f" opacity="0.1"/>
+    <path d="${defPath}" fill="none" stroke="#5c6b58" stroke-width="2" stroke-dasharray="6,5"/>
+    <path d="${scnPath}" fill="none" stroke="#b5750f" stroke-width="3.5" stroke-linejoin="round"/>
+    ${labels}
+  `;
+}
+
+function fmt(v){ return v>=1000 ? (v/1000).toFixed(1)+'k' : v.toFixed(0); }
+
+let defaultSeriesCache = null;
+function recompute(){
+  const bv = +document.getElementById('baseVehicles').value || 0;
+  const vk = +document.getElementById('vkt').value || 0;
+  const ef = +document.getElementById('newEF').value || 0;
+  const ra = +document.getElementById('retireAge').value || AGE_N;
+
+  if(!defaultSeriesCache) defaultSeriesCache = computeSeries(DEFAULTS.survival, DEFAULTS.deterioration, DEFAULTS.ageProfile, DEFAULTS.growth, DEFAULTS.efTrend, bv, vk, ef, ra);
+  const scn = computeSeries(state.survival, state.deterioration, state.ageProfile, state.growth, state.efTrend, bv, vk, ef, ra);
+  
+  drawOutputChart(defaultSeriesCache, scn);
+  
+  document.getElementById('statDefault').textContent = fmt(defaultSeriesCache[29])+' t';
+  document.getElementById('statScenario').textContent = fmt(scn[29])+' t';
+  
+  const cum = scn.reduce((a,b)=>a+b,0) - defaultSeriesCache.reduce((a,b)=>a+b,0);
+  document.getElementById('statCumDelta').textContent = (cum>0?'+':'') + fmt(cum) + ' t';
+}
+
+function invalidate() { defaultSeriesCache = null; recompute(); }
+['baseVehicles','vkt','newEF','retireAge'].forEach(id=> document.getElementById(id).addEventListener('input', invalidate));
+document.getElementById('retireRange').addEventListener('input', e=>{ document.getElementById('retireAge').value = e.target.value; invalidate(); });
+
+CURVES.forEach(buildCurveCard);
+document.getElementById('resetAll').addEventListener('click', ()=>{
+  CURVES.forEach(cfg=>{
+    state[cfg.key] = DEFAULTS[cfg.key].slice();
+    drawCurveSVG(document.querySelector(`svg[data-key="${cfg.key}"]`), cfg);
+  });
+  invalidate();
+});
+recompute();
+</script>
+</body>
+</html>
